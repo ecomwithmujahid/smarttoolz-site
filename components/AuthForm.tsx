@@ -22,6 +22,16 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     else if (mode === "signup") setMsg("Account created. Check your email to confirm, then log in.");
     else window.location.href = "/dashboard";
   };
+  const oauth = async (provider: "google" | "facebook") => {
+    setMsg("");
+    const sb = getSupabase();
+    if (!sb) { setMsg("Accounts are not configured yet. The owner needs to add Supabase environment variables in Vercel."); return; }
+    const { error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    });
+    if (error) setMsg(error.message);
+  };
   return <div className="max-w-md mx-auto px-4 py-16">
     <div className="card p-8">
       <h1 className="text-3xl font-extrabold text-center">{mode === "signup" ? "Create account" : "Welcome back"}</h1>
@@ -37,8 +47,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </form>
       {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <button className="btn-ghost justify-center opacity-70" onClick={() => setMsg("Google login needs OAuth setup on the live domain first (see README).")}>Google</button>
-        <button className="btn-ghost justify-center opacity-70" onClick={() => setMsg("Facebook login needs OAuth setup on the live domain first (see README).")}>Facebook</button>
+        <button className="btn-ghost justify-center" onClick={() => oauth("google")}>Google</button>
+        <button className="btn-ghost justify-center" onClick={() => oauth("facebook")}>Facebook</button>
       </div>
       <p className="text-center text-sm muted mt-6">
         {mode === "signup" ? <>Already have an account? <Link href="/login" className="font-bold" style={{ color: "#2563EB" }}>Login</Link></>
