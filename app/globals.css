@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root { --blue:#2563EB; --purple:#7C3AED; --navy:#0F172A; --bg:#F8FAFC; --card:#fff; --text:#0F172A; --muted:#64748B; --border:#E2E8F0; }
+.dark { --bg:#0B1120; --card:#111827; --text:#F1F5F9; --muted:#94A3B8; --border:#1E293B; }
+body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.btn { display:inline-flex; align-items:center; gap:.5rem; padding:.65rem 1.25rem; border-radius:10px; font-weight:600; background:linear-gradient(135deg,var(--blue),var(--purple)); color:#fff; }
+.btn-ghost { display:inline-flex; padding:.65rem 1.25rem; border-radius:10px; font-weight:600; border:1px solid var(--border); background:var(--card); color:var(--text); }
+.input { width:100%; padding:.7rem .9rem; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); }
+.muted { color: var(--muted); }
+@media print { header, footer, .no-print { display:none !important; } body { background:#fff; } }
