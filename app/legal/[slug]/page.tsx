@@ -4,6 +4,7 @@ const pages: Record<string, { title: string; body: string[] }> = {
   privacy: { title: "Privacy Policy", body: [
     "SmartToolz AI (smarttoolz.site) respects your privacy. File tools such as the image compressor, PDF merger and QR generator process your files locally in your browser; they are not uploaded to our servers.",
     "If you create an account, we store your email, plan, AI credits, favorites and activity so the service can work. AI tool inputs are sent to our AI provider only to generate your result and are not sold.",
+    "We use Google Analytics to understand how visitors use the site, and we may show advertising through Google AdSense. Google and its partners may use cookies to serve ads based on your visits to this and other websites. You can opt out of personalized advertising in Google Ads Settings (adssettings.google.com).",
     "We do not sell personal data. You may request export or deletion of your account data by contacting the site owner."] },
   terms: { title: "Terms of Service", body: [
     "By using SmartToolz AI you agree to use the tools lawfully and not to abuse the service, attempt to bypass limits, or submit content you do not have rights to.",

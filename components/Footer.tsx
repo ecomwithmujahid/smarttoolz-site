@@ -11,7 +11,7 @@ export default function Footer() {
           <li><Link href="/tools">All Tools</Link></li><li><Link href="/tools?cat=AI%20Tools">AI Tools</Link></li>
           <li><Link href="/tools?cat=PDF%20Tools">PDF Tools</Link></li><li><Link href="/tools?cat=Image%20Tools">Image Tools</Link></li></ul></div>
         <div><p className="font-bold mb-3">Company</p><ul className="space-y-2 muted">
-          <li><Link href="/pricing">Pricing</Link></li><li><Link href="/dashboard">Dashboard</Link></li>
+          <li><Link href="/pricing">Pricing</Link></li><li><Link href="/about">About Us</Link></li><li><Link href="/contact">Contact Us</Link></li><li><Link href="/blog">Blog</Link></li><li><Link href="/dashboard">Dashboard</Link></li>
 </ul></div>
         <div><p className="font-bold mb-3">Legal</p><ul className="space-y-2 muted">
           <li><Link href="/legal/privacy">Privacy Policy</Link></li><li><Link href="/legal/terms">Terms of Service</Link></li>
