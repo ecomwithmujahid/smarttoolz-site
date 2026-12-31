@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!key) return NextResponse.json({ error: "AI is not configured yet on this site. The owner needs to add an AI_API_KEY in Vercel environment variables. No fake result is shown." }, { status: 503 });
   const base = (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
   const model = process.env.AI_MODEL || "gpt-4o-mini";
-  const models = [model, "gemini-2.0-flash", "gemini-1.5-flash", "llama-3.3-70b-versatile"].filter((m, i, a) => a.indexOf(m) === i);
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen", model, "llama-3.3-70b-versatile"].filter((m, i, a) => a.indexOf(m) === i);
   try {
     let r: Response | null = null;
     for (const m of models) {
