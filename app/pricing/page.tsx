@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { getSupabase } from "@/lib/supabase";
 const plans = [
   { name: "Free", monthly: 0, credits: "200 AI credits/month", features: ["All free browser tools", "10 MB file limit", "Merge up to 5 PDFs", "Community support"] },
   { name: "Pro", monthly: 4.99, credits: "2,000 AI credits/month", features: ["Everything in Free", "100 MB file limit", "Merge up to 20 PDFs", "AI Library", "Priority support"], popular: true },
@@ -8,6 +9,15 @@ const plans = [
 ];
 export default function Pricing() {
   const [yearly, setYearly] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  useEffect(() => {
+    const sb = getSupabase(); if (!sb) return;
+    sb.auth.getUser().then(({ data }) => {
+      const email = data.user?.email || null;
+      setUserEmail(email);
+      if (email) setProof(p => ({ ...p, email }));
+    });
+  }, []);
   const [methods, setMethods] = useState<any[]>([]);
   const [proof, setProof] = useState({ email: "", uid: "", plan: "pro", amount: "", method: "jazzcash", screenshot: "" });
   const [proofMsg, setProofMsg] = useState("");
@@ -42,12 +52,17 @@ export default function Pricing() {
           <p className="mt-3"><span className="text-4xl font-extrabold">${price.toFixed(2)}</span><span className="muted">/month{yearly && p.monthly ? ", billed yearly" : ""}</span></p>
           <p className="font-semibold mt-2" style={{ color: "#2563EB" }}>{p.credits}</p>
           <ul className="mt-4 space-y-2 text-sm muted">{p.features.map((f) => <li key={f}>✓ {f}</li>)}</ul>
-          <Link href="/signup" className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>
-            {p.monthly === 0 ? "Start free" : `Choose ${p.name}`}</Link>
+          {p.monthly === 0 ? (
+            <Link href={userEmail ? "/dashboard" : "/signup"} className="btn-ghost w-full justify-center mt-6">{userEmail ? "Go to Dashboard" : "Start free"}</Link>
+          ) : userEmail ? (
+            <a href="#pay" onClick={() => setProof(prev => ({ ...prev, plan: p.name.toLowerCase() }))} className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>Choose {p.name} — Pay Below ↓</a>
+          ) : (
+            <Link href="/signup" className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>Choose {p.name}</Link>
+          )}
         </div>); })}
     </div>
     {methods.length > 0 ? (
-      <div className="card p-7 mt-10 text-left max-w-3xl mx-auto">
+      <div id="pay" className="card p-7 mt-10 text-left max-w-3xl mx-auto">
         <h2 className="font-extrabold text-xl mb-1">💳 Pay by JazzCash, Easypaisa or Bank</h2>
         <p className="muted text-sm mb-5">Send your payment to any account below. Phir neeche WhatsApp button par apni UID / account email aur payment ka screenshot (SS) lagana hai. Verification ke baad aap ka plan activate ho jaye ga.</p>
         <div className="grid sm:grid-cols-2 gap-4">
