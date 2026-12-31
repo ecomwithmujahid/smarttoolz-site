@@ -1,28 +1,66 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+
+const nav = [
+  { label: "Home", href: "/", icon: "🏠" },
+  { label: "All Tools", href: "/tools", icon: "🧰" },
+  { label: "AI Tools", href: "/tools?cat=AI%20Tools", icon: "🤖" },
+  { label: "PDF Tools", href: "/tools?cat=PDF%20Tools", icon: "📄" },
+  { label: "Image Tools", href: "/tools?cat=Image%20Tools", icon: "🖼️" },
+  { label: "Pricing", href: "/pricing", icon: "💎" },
+];
+
 export default function Header() {
   const [dark, setDark] = useState(false);
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   useEffect(() => { const d = localStorage.getItem("theme") === "dark"; setDark(d); document.documentElement.classList.toggle("dark", d); }, []);
   const toggle = () => { const d = !dark; setDark(d); localStorage.setItem("theme", d ? "dark" : "light"); document.documentElement.classList.toggle("dark", d); };
+  const isActive = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href.split("?")[0]) && !href.includes("?");
   return (
-    <header className="sticky top-0 z-40 backdrop-blur border-b" style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 85%, transparent)" }}>
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
-        <Link href="/" className="flex items-center gap-2 font-extrabold text-lg">
-          <span className="w-9 h-9 rounded-xl grid place-items-center text-white" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>⚡</span>
-          SmartToolz <span style={{ color: "#7C3AED" }}>AI</span>
-        </Link>
-        <nav className="hidden md:flex gap-5 text-sm font-medium muted">
-          <Link href="/tools">All Tools</Link><Link href="/tools?cat=AI%20Tools">AI Tools</Link>
-          <Link href="/tools?cat=PDF%20Tools">PDF Tools</Link><Link href="/tools?cat=Image%20Tools">Image Tools</Link>
-          <Link href="/pricing">Pricing</Link>
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <button onClick={toggle} aria-label="Toggle dark mode" className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
-          <Link href="/login" className="btn-ghost !py-2 hidden sm:inline-flex">Login</Link>
-          <Link href="/signup" className="btn !py-2">Sign Up</Link>
-        </div>
+    <>
+      <div className="text-center text-xs sm:text-sm font-medium text-white px-4 py-2" style={{ background: "linear-gradient(90deg,#2563EB,#7C3AED)" }}>
+        ⚡ 22 free tools in one place — AI, PDF, Image &amp; more. No installation needed.
       </div>
-    </header>
+      <header className="sticky top-0 z-40 backdrop-blur border-b shadow-sm" style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 88%, transparent)" }}>
+        <div className="max-w-7xl mx-auto px-4 h-[72px] flex items-center gap-6">
+          <Link href="/" className="flex items-center gap-3 shrink-0" aria-label="SmartToolz AI home">
+            <span className="w-11 h-11 rounded-2xl grid place-items-center text-white text-xl shadow-md" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>⚡</span>
+            <span className="leading-tight">
+              <span className="block font-extrabold text-lg">SmartToolz <span style={{ color: "#7C3AED" }}>AI</span></span>
+              <span className="hidden sm:block text-[11px] muted">Every Tool You Need. One Smart Platform.</span>
+            </span>
+          </Link>
+          <nav className="hidden lg:flex gap-1 text-sm font-medium ml-4" aria-label="Main">
+            {nav.map((n) => (
+              <Link key={n.label} href={n.href}
+                className="px-3 py-2 rounded-lg transition hover:opacity-80"
+                style={isActive(n.href) ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff" } : { color: "var(--muted)" }}>
+                <span className="mr-1">{n.icon}</span>{n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
+            <Link href="/login" className="btn-ghost !py-2 hidden sm:inline-flex">Login</Link>
+            <Link href="/signup" className="btn !py-2 shadow-md">Get Started Free</Link>
+            <button onClick={() => setOpen(!open)} aria-label="Menu" className="btn-ghost !px-3 !py-2 lg:hidden">{open ? "✕" : "☰"}</button>
+          </div>
+        </div>
+        {open && (
+          <nav className="lg:hidden border-t px-4 py-3 grid gap-1 text-sm font-medium" style={{ borderColor: "var(--border)" }} aria-label="Mobile">
+            {nav.map((n) => (
+              <Link key={n.label} href={n.href} onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg"
+                style={isActive(n.href) ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff" } : { color: "var(--text)" }}>
+                <span className="mr-2">{n.icon}</span>{n.label}
+              </Link>
+            ))}
+            <Link href="/login" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg sm:hidden">🔑 Login</Link>
+          </nav>
+        )}
+      </header>
+    </>
   );
 }

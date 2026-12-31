@@ -17,7 +17,10 @@ export default function Footer() {
           <li><Link href="/legal/privacy">Privacy Policy</Link></li><li><Link href="/legal/terms">Terms of Service</Link></li>
           <li><Link href="/legal/cookies">Cookie Policy</Link></li><li><Link href="/legal/refund">Refund Policy</Link></li></ul></div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 pb-8 text-xs muted">© {new Date().getFullYear()} SmartToolz AI · smarttoolz.site</div>
+      <div className="max-w-7xl mx-auto px-4 pb-8 text-xs muted flex flex-wrap gap-2 justify-between">
+        <span>© {new Date().getFullYear()} SmartToolz AI · smarttoolz.site</span>
+        <span>Developed by <a href="https://ecomwithmujahid.info" target="_blank" rel="noopener noreferrer" className="font-bold" style={{ color: "#7C3AED" }}>ECOM WITH MUJAHID</a></span>
+      </div>
     </footer>
   );
 }
