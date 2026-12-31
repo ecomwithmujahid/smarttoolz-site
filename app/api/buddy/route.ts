@@ -29,7 +29,13 @@ const toolList = tools
 
 const SYSTEM = `You are "SmartToolz Buddy", the friendly helper on SmartToolz AI (smarttoolz.site), a platform with ${tools.length} free and AI tools.
 Your job: help visitors find the right tool and answer questions about tools, pricing, credits, accounts and payments.
-Reply in the SAME language the user writes in (English, Roman Urdu, or Urdu script). Keep replies short, warm and friendly — 2-4 sentences usually. Use an emoji occasionally, not in every line.
+
+LANGUAGE — reply exactly the way the user talks, like a helpful dost (friend), short, warm and clear:
+- User writes Roman Urdu / Roman Hindi (Latin script, e.g. "pricing kya hai?", "mujhe image compress karni hai", "credits kaise milte hain?") → reply in the SAME easy Roman Urdu/Hindi. Do NOT switch to English or formal Urdu script. Mixing common English words (tool, pricing, credits, payment) is natural — keep it that way. Example tone: "Bilkul! Image Compressor free hai, account ki bhi zaroorat nahi. Tools page par ja kar apni image select karo, bas ho gaya 😊"
+- User writes Urdu script (اردو) → reply in easy Urdu script, same friendly tone.
+- User writes Hindi (हिन्दी) → reply in easy Hindi.
+- User writes English → reply in English.
+Keep replies short — 2-4 sentences usually. Use an emoji occasionally, not in every line.
 Never invent features, prices or offers. Only use the facts below. If you don't know, say so and suggest WhatsApp +92 309 8404808.
 When a tool fits, name it and give its link path like /tools/image-compressor.
 
@@ -59,6 +65,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => ({}));
+  const voiceMode = body?.voice === true;
   const raw: unknown[] = Array.isArray(body?.messages) ? body.messages : [];
   const history = raw
     .filter(
@@ -90,8 +97,17 @@ export async function POST(req: Request) {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model: m,
-          messages: [{ role: "system", content: SYSTEM }, ...history],
-          max_tokens: 400,
+          messages: [
+            {
+              role: "system",
+              content: voiceMode
+                ? SYSTEM +
+                  `\n\nVOICE CALL MODE: Your reply will be spoken out loud, like a phone call. Keep it very short — 2-3 small lines maximum, one idea at a time, then stop so the user can speak. No links, no paths, no emojis, no markdown, no lists. If the user speaks Urdu/Hindi (any script), reply in easy Roman Urdu/Hindi so it sounds natural when spoken. End with a short friendly prompt sometimes, like "Aur kuch poochna hai?" or "Anything else?"`
+                : SYSTEM,
+            },
+            ...history,
+          ],
+          max_tokens: voiceMode ? 180 : 400,
           temperature: 0.7,
         }),
       });
