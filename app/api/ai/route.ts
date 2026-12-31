@@ -16,7 +16,11 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({ model, messages: [{ role: "system", content: tool.prompt }, { role: "user", content: input }] }),
     });
-    if (!r.ok) return NextResponse.json({ error: "The AI provider returned an error. Please try again later." }, { status: 502 });
+    if (!r.ok) {
+      const detail = (await r.text().catch(() => "")).slice(0, 300);
+      console.error("AI provider error", r.status, detail);
+      return NextResponse.json({ error: `The AI provider returned an error (${r.status}). Please try again later.` }, { status: 502 });
+    }
     const d = await r.json();
     const result = d.choices?.[0]?.message?.content;
     if (!result) return NextResponse.json({ error: "The AI provider returned an empty result." }, { status: 502 });
