@@ -11,6 +11,7 @@ const nav = [
   { label: "PDF Tools", href: "/tools?cat=PDF%20Tools", icon: "📄" },
   { label: "Image Tools", href: "/tools?cat=Image%20Tools", icon: "🖼️" },
   { label: "Pricing", href: "/pricing", icon: "💎" },
+  { label: "Blog", href: "/blog", icon: "📰" },
 ];
 
 export default function Header() {
