@@ -59,7 +59,7 @@ export default function Header() {
             {userEmail ? <>
               <span className="relative">
                 <Link href="/profile" className="btn !py-2 !px-3 shadow-md lg:!hidden" title="Profile">👤</Link>
-                <button onClick={() => setProfileOpen(!profileOpen)} className="btn !py-2 !px-3 shadow-md hidden lg:inline-flex" title="Profile menu" aria-label="Profile menu">👤</button>
+                <button onClick={() => setProfileOpen(!profileOpen)} className="btn !py-2 !px-3 shadow-md !hidden lg:!inline-flex" title="Profile menu" aria-label="Profile menu">👤</button>
                 {profileOpen && <>
                   <span className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
                   <span className="absolute right-0 top-full mt-2 z-50 card p-2 grid gap-1 text-sm font-medium w-56 shadow-lg text-left">
@@ -69,7 +69,7 @@ export default function Header() {
                   </span>
                 </>}
               </span>
-              <button onClick={signOut} className="btn-ghost !py-2 hidden lg:inline-flex">Logout</button>
+              <button onClick={signOut} className="btn-ghost !py-2 !hidden lg:!inline-flex">Logout</button>
             </> : <>
               <Link href="/login" className="btn-ghost !py-2 !px-3 inline-flex">Login</Link>
               <Link href="/signup" className="btn !py-2 shadow-md hidden min-[400px]:inline-flex"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Get Started Free</span></Link>
