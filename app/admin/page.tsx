@@ -1,68 +1,168 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { tools } from "@/lib/tools";
 import SetupRequired from "@/components/SetupRequired";
-const sections = ["Overview", "Users", "Subscriptions", "Tools & Pricing", "Content", "Ads", "Analytics", "SEO & Settings", "Audit & Errors", "System & Launch"];
+
+const sections = [
+  { id: "overview", label: "Overview", icon: "📊" },
+  { id: "users", label: "Users", icon: "👥" },
+  { id: "subscriptions", label: "Subscriptions", icon: "💎" },
+  { id: "payments", label: "Payments", icon: "💳" },
+  { id: "tools", label: "Tools & Pricing", icon: "🧰" },
+  { id: "ads", label: "Ads (AdSense)", icon: "📢" },
+  { id: "analytics", label: "Analytics", icon: "📈" },
+  { id: "seo", label: "SEO & Settings", icon: "⚙️" },
+  { id: "system", label: "System & Launch", icon: "🚀" },
+];
+
 export default function Admin() {
-  const [email, setEmail] = useState<string | null>(null);
+  const [section, setSection] = useState("overview");
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
-  const [isOwner, setIsOwner] = useState<boolean | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [rowsNote, setRowsNote] = useState("");
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [username, setUsername] = useState(""); const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+
   const loadCounts = async () => {
     const sb = getSupabase(); if (!sb) return;
-    const tables = ["profiles", "subscriptions", "payments", "activity"];
     const out: Record<string, number> = {};
-    for (const t of tables) {
+    for (const t of ["profiles", "subscriptions", "payments", "activity"]) {
       const { count } = await sb.from(t).select("*", { count: "exact", head: true });
       out[t] = count ?? 0;
     }
     setCounts(out);
   };
+  const loadRows = async (table: string) => {
+    const sb = getSupabase(); if (!sb) return;
+    setRows([]); setRowsNote("Loading…");
+    const { data, error } = await sb.from(table).select("*").order("created_at", { ascending: false }).limit(50);
+    if (error) { setRowsNote("Could not load: " + error.message); return; }
+    setRows(data || []);
+    setRowsNote(data && data.length ? "" : "No records yet. Real data will appear here as users join.");
+  };
   useEffect(() => {
     fetch("/api/admin/session").then(r => r.json()).then(d => {
-      setIsOwner(!!d.admin);
-      if (d.admin) { setEmail("Admin"); loadCounts(); }
-    }).catch(() => setIsOwner(false));
+      setIsAdmin(!!d.admin);
+      if (d.admin) loadCounts();
+    }).catch(() => setIsAdmin(false));
   }, []);
+  useEffect(() => {
+    if (!isAdmin) return;
+    if (section === "users") loadRows("profiles");
+    if (section === "subscriptions") loadRows("subscriptions");
+    if (section === "payments") loadRows("payments");
+  }, [section, isAdmin]);
+
   const login = async (e: React.FormEvent) => {
     e.preventDefault(); setMsg("");
     const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setMsg(d.error || "Login failed."); return; }
-    setIsOwner(true); setEmail(username); loadCounts();
+    setIsAdmin(true); loadCounts();
   };
-  const logout = async () => { await fetch("/api/admin/session", { method: "DELETE" }); setIsOwner(false); setEmail(null); };
+  const logout = async () => { await fetch("/api/admin/session", { method: "DELETE" }); setIsAdmin(false); };
+  const current = sections.find(s => s.id === section);
+
+  if (isAdmin === null) return <div className="p-10 text-center muted">Loading…</div>;
+  if (!isAdmin) return (
+    <div className="max-w-md mx-auto px-4 py-16">
+      <div className="card p-8">
+        <div className="text-4xl mb-3 text-center">🔒</div>
+        <h1 className="font-extrabold text-xl text-center">Admin Login</h1>
+        <p className="muted text-sm mt-2 text-center">Separate admin access. Enter the admin username and password.</p>
+        <form onSubmit={login} className="mt-6 space-y-3">
+          <input className="input" placeholder="Admin username" value={username} onChange={e => setUsername(e.target.value)} required />
+          <input type="password" className="input" placeholder="Admin password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <button className="btn w-full justify-center">Login to Admin</button>
+        </form>
+        {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
+      </div>
+    </div>
+  );
+
+  const statCards = [["Total users", counts?.profiles, "users"], ["Subscriptions", counts?.subscriptions, "subscriptions"], ["Payments", counts?.payments, "payments"], ["Tool activity", counts?.activity, "overview"]];
+  const tableFor = (cols: string[]) => (
+    <div className="card overflow-x-auto">
+      {rowsNote && <p className="p-6 muted text-sm">{rowsNote}</p>}
+      {rows.length > 0 && <table className="w-full text-sm">
+        <thead><tr className="text-left muted border-b" style={{ borderColor: "var(--border)" }}>{cols.map(c => <th key={c} className="p-3 font-semibold">{c}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i} className="border-b" style={{ borderColor: "var(--border)" }}>{cols.map(c => <td key={c} className="p-3">{String(r[c.toLowerCase().replace(/ /g, "_")] ?? "—")}</td>)}</tr>)}</tbody>
+      </table>}
+    </div>
+  );
+
   return <div className="flex min-h-[80vh]">
-    <aside className="w-60 shrink-0 p-5 hidden md:block text-white" style={{ background: "#0F172A" }}>
+    <aside className="w-60 shrink-0 p-5 hidden md:flex md:flex-col text-white" style={{ background: "#0F172A" }}>
       <p className="font-extrabold">⚡ SmartToolz AI</p>
       <p className="text-xs mt-1" style={{ color: "#94A3B8" }}>ADMIN CONSOLE · <span style={{ color: "#34D399" }}>● LIVE</span></p>
       <nav className="mt-8 space-y-1 text-sm">
-        {sections.map((s, i) => <p key={s} className="px-3 py-2 rounded-lg" style={i === 0 ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)" } : { color: "#CBD5E1" }}>{s}</p>)}
+        {sections.map(s => (
+          <button key={s.id} onClick={() => setSection(s.id)} className="w-full text-left px-3 py-2.5 rounded-lg transition hover:opacity-90"
+            style={section === s.id ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff", fontWeight: 700 } : { color: "#CBD5E1" }}>
+            <span className="mr-2">{s.icon}</span>{s.label}
+          </button>
+        ))}
       </nav>
-      <p className="text-xs mt-10 break-all" style={{ color: "#94A3B8" }}>{email || "Not signed in"}</p>
-      {isOwner && <button onClick={logout} className="text-xs mt-3 px-3 py-2 rounded-lg" style={{ background: "#1E293B", color: "#CBD5E1" }}>Log out</button>}
+      <div className="mt-auto pt-8">
+        <Link href="/" className="block text-xs px-3 py-2 rounded-lg mb-2" style={{ background: "#1E293B", color: "#CBD5E1" }}>🌐 View Website</Link>
+        <button onClick={logout} className="w-full text-left text-xs px-3 py-2 rounded-lg" style={{ background: "#1E293B", color: "#CBD5E1" }}>🚪 Log out</button>
+      </div>
     </aside>
-    <div className="flex-1 p-6 md:p-10">
-      <p className="text-sm muted">Admin / Overview</p>
-      <h1 className="text-3xl font-extrabold mb-8">Overview</h1>
-      {!supabaseConfigured ? <SetupRequired what="The admin panel" /> :
-       !isOwner ? <div className="card p-8 max-w-md mx-auto">
-         <div className="text-4xl mb-3 text-center">🔒</div><h2 className="font-extrabold text-xl text-center">Admin Login</h2>
-         <p className="muted text-sm mt-2 text-center">Separate admin access. Enter the admin username and password.</p>
-         <form onSubmit={login} className="mt-6 space-y-3">
-           <input className="input" placeholder="Admin username" value={username} onChange={e => setUsername(e.target.value)} required />
-           <input type="password" className="input" placeholder="Admin password" value={password} onChange={e => setPassword(e.target.value)} required />
-           <button className="btn w-full justify-center">Login to Admin</button>
-         </form>
-         {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
-       </div> :
-       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-         {[["Total users", counts?.profiles], ["Subscriptions", counts?.subscriptions], ["Payments", counts?.payments], ["Tool activity", counts?.activity]].map(([k, v]) => (
-           <div key={k as string} className="card p-6"><p className="text-sm muted">{k}</p>
-             <p className="text-3xl font-extrabold mt-1">{v ?? "…"}</p></div>))}
-         <p className="muted text-sm sm:col-span-2 lg:col-span-4">Real numbers from your Supabase database. Revenue, user management and settings activate as data flows in — nothing here is faked.</p>
-       </div>}
+    <div className="flex-1 p-5 md:p-10 min-w-0">
+      <div className="flex gap-2 overflow-x-auto pb-3 md:hidden">
+        {sections.map(s => (
+          <button key={s.id} onClick={() => setSection(s.id)} className="shrink-0 px-3 py-2 rounded-lg text-sm font-medium"
+            style={section === s.id ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff" } : { background: "var(--card)", border: "1px solid var(--border)" }}>
+            {s.icon} {s.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm muted">Admin / {current?.label}</p>
+      <h1 className="text-3xl font-extrabold mb-8">{current?.icon} {current?.label}</h1>
+      {!supabaseConfigured && section !== "tools" ? <SetupRequired what="The admin panel" /> : <>
+        {section === "overview" && <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {statCards.map(([k, v, go]) => (
+              <button key={k as string} onClick={() => setSection(go as string)} className="card p-6 text-left transition hover:shadow-md">
+                <p className="text-sm muted">{k} →</p>
+                <p className="text-3xl font-extrabold mt-1">{v ?? "…"}</p>
+              </button>
+            ))}
+          </div>
+          <p className="muted text-sm mt-6">Real numbers from your Supabase database. Click any card or menu item to open that section — nothing here is faked.</p>
+        </>}
+        {section === "users" && tableFor(["Email", "Plan", "Credits", "Created At"])}
+        {section === "subscriptions" && tableFor(["Plan", "Status", "Created At"])}
+        {section === "payments" && tableFor(["Amount", "Currency", "Status", "Created At"])}
+        {section === "tools" && <div className="card overflow-x-auto"><table className="w-full text-sm">
+          <thead><tr className="text-left muted border-b" style={{ borderColor: "var(--border)" }}><th className="p-3">Tool</th><th className="p-3">Category</th><th className="p-3">Type</th><th className="p-3">Credits</th><th className="p-3">Open</th></tr></thead>
+          <tbody>{tools.map(t => <tr key={t.slug} className="border-b" style={{ borderColor: "var(--border)" }}>
+            <td className="p-3 font-medium">{t.icon} {t.name}</td><td className="p-3">{t.category}</td>
+            <td className="p-3">{t.kind === "ai" ? "AI" : "Browser"}</td><td className="p-3">{t.credits ?? "Free"}</td>
+            <td className="p-3"><Link href={`/tools/${t.slug}`} className="font-semibold" style={{ color: "#7C3AED" }}>Open →</Link></td>
+          </tr>)}</tbody></table>
+          <p className="p-4 muted text-sm">Plans: Free (200 credits) · Pro $4.99/mo (2,000 credits) · Business $14.99/mo (10,000 credits). See <Link href="/pricing" className="font-semibold" style={{ color: "#7C3AED" }}>Pricing page</Link>.</p>
+        </div>}
+        {section === "ads" && <div className="card p-6 max-w-2xl"><h2 className="font-bold mb-2">Google AdSense</h2>
+          <p className="muted text-sm">Ads are not active yet. After AdSense approval, add your real publisher ID and ad slot IDs — ad spaces then appear for Free-plan users only. No fake ads are shown before approval.</p></div>}
+        {section === "analytics" && <div className="card p-6 max-w-2xl"><h2 className="font-bold mb-2">Analytics</h2>
+          <p className="muted text-sm">Tool activity recorded so far: <b>{counts?.activity ?? "…"}</b>. Connect Google Analytics (GA4) for visitor reports — it will be added with your real Measurement ID, never fake numbers.</p></div>}
+        {section === "seo" && <div className="card p-6 max-w-2xl space-y-3 text-sm"><h2 className="font-bold">SEO &amp; Settings</h2>
+          <p className="muted">Canonical domain: https://smarttoolz.site</p>
+          <p><Link href="/sitemap.xml" className="font-semibold" style={{ color: "#7C3AED" }}>Sitemap →</Link></p>
+          <p><Link href="/robots.txt" className="font-semibold" style={{ color: "#7C3AED" }}>Robots.txt →</Link></p>
+          <p className="muted">Admin username/password are changed in Vercel → Settings → Environment Variables (ADMIN_USERNAME / ADMIN_PASSWORD), then redeploy.</p></div>}
+        {section === "system" && <div className="card p-6 max-w-2xl space-y-2 text-sm"><h2 className="font-bold mb-2">System Status</h2>
+          <p>🌐 Website: <b>Live</b> at smarttoolz.site</p>
+          <p>🤖 AI tools: <b>Connected</b> (Google Gemini free tier)</p>
+          <p>🗄️ Database &amp; login: <b>Supabase connected</b> (email + Google)</p>
+          <p>🔵 Facebook login: <b>Not configured yet</b></p>
+          <p>💳 Card payments (Paddle): <b>Not configured yet</b></p>
+          <p>📢 AdSense: <b>Not configured yet</b></p></div>}
+      </>}
     </div>
   </div>;
 }
