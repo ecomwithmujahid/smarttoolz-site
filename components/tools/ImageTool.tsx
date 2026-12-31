@@ -21,7 +21,7 @@ export default function ImageTool({ mode }: { mode: "compress" | "convert" | "re
     img.onerror = () => setErr("That file could not be read as an image.");
     img.src = URL.createObjectURL(file);
   };
-  return <div className="card p-6">
+  return <div className="card p-4 sm:p-6 shadow-sm">
     {mode === "compress" && <label className="block text-sm font-medium mb-4">Quality: {Math.round(quality * 100)}%
       <input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(+e.target.value)} className="w-full" /></label>}
     {mode === "convert" && <label className="block text-sm font-medium mb-4">Convert to
@@ -30,8 +30,14 @@ export default function ImageTool({ mode }: { mode: "compress" | "convert" | "re
     {mode === "resize" && <div className="grid grid-cols-2 gap-3 mb-4">
       <label className="text-sm font-medium">Width (px)<input type="number" className="input mt-1" value={w} onChange={(e) => setW(+e.target.value)} /></label>
       <label className="text-sm font-medium">Height (px)<input type="number" className="input mt-1" value={h} onChange={(e) => setH(+e.target.value)} /></label></div>}
-    <input type="file" accept="image/*" className="input" onChange={(e) => e.target.files?.[0] && run(e.target.files[0])} />
-    <p className="text-xs muted mt-2">Your image never leaves your device — processing happens in your browser.</p>
+    <label className="block rounded-2xl border-2 border-dashed p-8 text-center cursor-pointer transition hover:opacity-80" style={{ borderColor: "#7C3AED", background: "var(--bg)" }}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) run(f); }}>
+      <span className="text-4xl block mb-2">🖼️</span>
+      <span className="font-bold block">Image yahan drop karo ya click kar ke gallery se choose karo</span>
+      <span className="text-sm muted block mt-1">JPG, PNG, WebP — image device se bahar nahi jati</span>
+      <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && run(e.target.files[0])} />
+    </label>
     {err && <p className="text-red-500 mt-3 text-sm">{err}</p>}
     {out && <div className="mt-6 text-center"><img src={out} alt="Result" className="mx-auto max-h-80 rounded-xl border" />
       <p className="text-sm muted mt-3">{info}</p>
