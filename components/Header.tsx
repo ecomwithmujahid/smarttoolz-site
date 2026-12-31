@@ -59,10 +59,10 @@ export default function Header() {
               <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md" title="Dashboard">👤</Link>
               <button onClick={signOut} className="btn-ghost !py-2 hidden md:inline-flex">Logout</button>
             </> : <>
-              <Link href="/login" className="btn-ghost !py-2 !px-3 hidden md:inline-flex">Login</Link>
-              <Link href="/signup" className="btn !py-2 shadow-md"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Get Started Free</span></Link>
+              <Link href="/login" className="btn-ghost !py-2 !px-3 inline-flex">Login</Link>
+              <Link href="/signup" className="btn !py-2 shadow-md hidden min-[400px]:inline-flex"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Get Started Free</span></Link>
             </>}
-            <button onClick={() => setOpen(!open)} aria-label="Menu" className="btn-ghost !px-3 !py-2 lg:hidden">{open ? "✕" : "☰"}</button>
+            {userEmail && <button onClick={() => setOpen(!open)} aria-label="Menu" className="btn-ghost !px-3 !py-2 lg:hidden">{open ? "✕" : "☰"}</button>}
           </div>
         </div>
         {open && (
