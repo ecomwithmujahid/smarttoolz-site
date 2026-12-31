@@ -46,6 +46,44 @@ export default function Admin() {
     await fetch("/api/admin/payment-methods", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     loadMethods();
   };
+  const [users, setUsers] = useState<any[]>([]);
+  const [usersNote, setUsersNote] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [userMsg, setUserMsg] = useState("");
+  const [manage, setManage] = useState<any | null>(null);
+  const [mCredits, setMCredits] = useState("");
+  const [mPlan, setMPlan] = useState("free");
+  const [mResetCredits, setMResetCredits] = useState(true);
+  const [mPassword, setMPassword] = useState("");
+  const [mPassword2, setMPassword2] = useState("");
+  const [mDeleteText, setMDeleteText] = useState("");
+  const [userBusy, setUserBusy] = useState(false);
+  const loadUsers = async () => {
+    setUsersNote("Loading users…");
+    const r = await fetch("/api/admin/users");
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { setUsersNote("⚠️ " + (d.error || "Could not load users.")); return; }
+    setUsers(d.users || []);
+    setUsersNote("");
+    setCounts(prev => ({ ...(prev || {}), profiles: (d.users || []).length }));
+  };
+  const openManage = (u: any) => {
+    setManage(u); setMCredits(String(u.ai_credits ?? 0)); setMPlan(u.plan || "free");
+    setMResetCredits(true); setMPassword(""); setMPassword2(""); setMDeleteText(""); setUserMsg("");
+  };
+  const userAction = async (action: string, extra: Record<string, unknown> = {}, target?: any) => {
+    const u = target || manage;
+    if (!u) return;
+    setUserBusy(true); setUserMsg("");
+    const r = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, userId: u.id, ...extra }) });
+    const d = await r.json().catch(() => ({}));
+    setUserBusy(false);
+    if (!r.ok) { setUserMsg("⚠️ " + (d.error || "Action failed.")); return; }
+    setUserMsg("✅ " + d.message);
+    if (action === "delete") setManage(null);
+    else if (d.user) { setManage(d.user); setMCredits(String(d.user.ai_credits ?? 0)); setMPlan(d.user.plan || "free"); }
+    loadUsers(); loadCounts();
+  };
   const [proofs, setProofs] = useState<any[]>([]);
   const [proofMsg2, setProofMsg2] = useState("");
   const loadProofs = async () => {
@@ -87,12 +125,12 @@ export default function Admin() {
   useEffect(() => {
     fetch("/api/admin/session").then(r => r.json()).then(d => {
       setIsAdmin(!!d.admin);
-      if (d.admin) loadCounts();
+      if (d.admin) { loadCounts(); loadUsers(); }
     }).catch(() => setIsAdmin(false));
   }, []);
   useEffect(() => {
     if (!isAdmin) return;
-    if (section === "users") loadRows("profiles");
+    if (section === "users") loadUsers();
     if (section === "subscriptions") loadRows("subscriptions");
     if (section === "payments") { loadRows("payments"); loadMethods(); loadProofs(); }
   }, [section, isAdmin]);
@@ -175,7 +213,97 @@ export default function Admin() {
           </div>
           <p className="muted text-sm mt-6">Real numbers from your Supabase database. Click any card or menu item to open that section — nothing here is faked.</p>
         </>}
-        {section === "users" && tableFor(["Email", "Plan", "Credits", "Created At"])}
+        {section === "users" && <>
+          <div className="flex flex-wrap gap-3 items-center mb-4">
+            <input className="input max-w-sm" placeholder="🔍 Search users by email…" value={userSearch} onChange={e => setUserSearch(e.target.value)} />
+            <button onClick={loadUsers} className="btn-ghost !py-2">↻ Refresh</button>
+            <span className="muted text-sm">{users.length} user{users.length === 1 ? "" : "s"} total</span>
+          </div>
+          {userMsg && !manage && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{userMsg}</p>}
+          <div className="card overflow-x-auto">
+            {usersNote && <p className="p-6 muted text-sm">{usersNote}</p>}
+            {!usersNote && users.length === 0 && <p className="p-6 muted text-sm">No users yet. Real users will appear here as they sign up.</p>}
+            {users.length > 0 && <table className="w-full text-sm">
+              <thead><tr className="text-left muted border-b" style={{ borderColor: "var(--border)" }}>
+                <th className="p-3 font-semibold">Email</th><th className="p-3 font-semibold">Plan</th>
+                <th className="p-3 font-semibold">Credits</th><th className="p-3 font-semibold">Status</th>
+                <th className="p-3 font-semibold">Joined</th><th className="p-3 font-semibold">Actions</th>
+              </tr></thead>
+              <tbody>
+                {users.filter(u => !userSearch || String(u.email).toLowerCase().includes(userSearch.toLowerCase())).map(u => (
+                  <tr key={u.id} className="border-b" style={{ borderColor: "var(--border)" }}>
+                    <td className="p-3 font-medium">{u.email}</td>
+                    <td className="p-3"><span className="px-2 py-0.5 rounded-full text-xs font-bold text-white capitalize" style={{ background: u.plan === "business" ? "#7C3AED" : u.plan === "pro" ? "#2563EB" : "#64748B" }}>{u.plan}</span></td>
+                    <td className="p-3">{u.ai_credits}</td>
+                    <td className="p-3"><span className="px-2 py-0.5 rounded-full text-xs font-bold text-white capitalize" style={{ background: u.status === "active" ? "#059669" : "#DC2626" }}>{u.status === "active" ? "Active" : "Blocked"}</span></td>
+                    <td className="p-3 muted">{u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</td>
+                    <td className="p-3"><div className="flex gap-2">
+                      <button onClick={() => openManage(u)} className="btn !py-1.5 !px-3 text-xs">⚙️ Manage</button>
+                      {u.status === "active"
+                        ? <button disabled={userBusy} onClick={() => { if (confirm(`Block ${u.email}? They will no longer be able to use AI tools.`)) userAction("block", {}, u); }} className="btn-ghost !py-1.5 !px-3 text-xs" style={{ color: "#DC2626" }}>🚫 Block</button>
+                        : <button disabled={userBusy} onClick={() => userAction("unblock", {}, u)} className="btn-ghost !py-1.5 !px-3 text-xs" style={{ color: "#059669" }}>✅ Unblock</button>}
+                    </div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>}
+          </div>
+          {manage && <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(15,23,42,0.6)" }} onClick={() => setManage(null)}>
+            <div className="card p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <div className="flex items-start gap-3">
+                <div>
+                  <h2 className="font-extrabold text-lg break-all">{manage.email}</h2>
+                  <p className="muted text-sm capitalize">{manage.plan} plan · {manage.ai_credits} credits · {manage.status === "active" ? "Active" : "Blocked"}{manage.created_at ? " · Joined " + new Date(manage.created_at).toLocaleDateString() : ""}</p>
+                </div>
+                <button onClick={() => setManage(null)} className="btn-ghost !px-3 !py-1.5 ml-auto" aria-label="Close">✕</button>
+              </div>
+              {userMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{userMsg}</p>}
+
+              <h3 className="font-bold mt-6 mb-2">Account Status</h3>
+              {manage.status === "active"
+                ? <button disabled={userBusy} onClick={() => { if (confirm(`Block ${manage.email}? They will no longer be able to use AI tools.`)) userAction("block"); }} className="btn-ghost justify-center w-full" style={{ color: "#DC2626" }}>🚫 Block this user</button>
+                : <button disabled={userBusy} onClick={() => userAction("unblock")} className="btn-ghost justify-center w-full" style={{ color: "#059669" }}>✅ Unblock this user</button>}
+
+              <h3 className="font-bold mt-6 mb-2">Plan &amp; Credits</h3>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <select className="input" value={mPlan} onChange={e => setMPlan(e.target.value)}>
+                  <option value="free">Free — 200 credits</option>
+                  <option value="pro">💎 Pro — 2,000 credits</option>
+                  <option value="business">🏢 Business — 10,000 credits</option>
+                </select>
+                <button disabled={userBusy} onClick={() => userAction("set_plan", { plan: mPlan, resetCredits: mResetCredits })} className="btn justify-center">Change Plan</button>
+              </div>
+              <label className="flex items-center gap-2 text-sm muted mt-2">
+                <input type="checkbox" checked={mResetCredits} onChange={e => setMResetCredits(e.target.checked)} />
+                Also reset credits to the plan amount
+              </label>
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">
+                <input className="input" type="number" min="0" max="1000000" placeholder="AI credits" value={mCredits} onChange={e => setMCredits(e.target.value)} />
+                <button disabled={userBusy} onClick={() => userAction("set_credits", { credits: Number(mCredits) })} className="btn justify-center">Set Credits</button>
+              </div>
+
+              <h3 className="font-bold mt-6 mb-2">Reset Password</h3>
+              <p className="muted text-sm mb-3">Set a new password for this user. You will need to share it with them securely — it is not stored or shown again.</p>
+              <div className="space-y-3">
+                <input type="password" className="input" placeholder="New password (min 8 characters)" value={mPassword} onChange={e => setMPassword(e.target.value)} autoComplete="new-password" />
+                <input type="password" className="input" placeholder="Confirm new password" value={mPassword2} onChange={e => setMPassword2(e.target.value)} autoComplete="new-password" />
+                <button disabled={userBusy} onClick={() => {
+                  if (mPassword.length < 8) { setUserMsg("⚠️ New password must be at least 8 characters."); return; }
+                  if (mPassword !== mPassword2) { setUserMsg("⚠️ Passwords do not match."); return; }
+                  userAction("set_password", { password: mPassword }).then(() => { setMPassword(""); setMPassword2(""); });
+                }} className="btn justify-center w-full">🔑 Change Password</button>
+              </div>
+
+              <h3 className="font-bold mt-6 mb-2" style={{ color: "#DC2626" }}>Danger Zone</h3>
+              <p className="muted text-sm mb-3">Deleting permanently removes this account, its profile, favorites and AI library. This cannot be undone. Type <b>DELETE</b> to confirm.</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input className="input" placeholder="Type DELETE" value={mDeleteText} onChange={e => setMDeleteText(e.target.value)} />
+                <button disabled={userBusy || mDeleteText !== "DELETE"} onClick={() => { if (confirm(`Permanently delete ${manage.email}? This cannot be undone.`)) userAction("delete"); }}
+                  className="btn justify-center" style={{ background: mDeleteText === "DELETE" ? "#DC2626" : undefined, opacity: mDeleteText === "DELETE" ? 1 : 0.5 }}>🗑️ Delete User</button>
+              </div>
+            </div>
+          </div>}
+        </>}
         {section === "subscriptions" && tableFor(["Plan", "Status", "Created At"])}
         {section === "payments" && <>
           <div className="card p-4 sm:p-6 max-w-2xl mb-6">
