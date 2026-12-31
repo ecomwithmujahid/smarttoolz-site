@@ -203,7 +203,7 @@ export default function Admin() {
               <input className="input" placeholder="Account title (name)" value={pm.account_title} onChange={e => setPm({ ...pm, account_title: e.target.value })} />
               <input className="input" placeholder="Account / mobile number" value={pm.account_number} onChange={e => setPm({ ...pm, account_number: e.target.value })} required />
               <input className="input sm:col-span-2" placeholder="IBAN (optional, e.g. PK36MEZN...)" value={pm.iban} onChange={e => setPm({ ...pm, iban: e.target.value })} />
-              <input className="input sm:col-span-2" placeholder="Instructions (optional)" value={pm.instructions} onChange={e => setPm({ ...pm, instructions: e.target.value })} />
+              <input className="input sm:col-span-2" placeholder="Instructions (e.g. Yahan apni UID aur payment SS lagana hai)" value={pm.instructions} onChange={e => setPm({ ...pm, instructions: e.target.value })} />
               <button className="btn justify-center sm:col-span-2">Save Payment Method</button>
             </form>
             {pmMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{pmMsg}</p>}

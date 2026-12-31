@@ -33,7 +33,7 @@ export default function Pricing() {
     {methods.length > 0 ? (
       <div className="card p-7 mt-10 text-left max-w-3xl mx-auto">
         <h2 className="font-extrabold text-xl mb-1">💳 Pay by JazzCash, Easypaisa or Bank</h2>
-        <p className="muted text-sm mb-5">Send your payment to any account below, then WhatsApp us your payment screenshot with your account email. Your plan is activated after verification.</p>
+        <p className="muted text-sm mb-5">Send your payment to any account below. Phir neeche WhatsApp button par apni UID / account email aur payment ka screenshot (SS) lagana hai. Verification ke baad aap ka plan activate ho jaye ga.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           {methods.map((m: any, i: number) => (
             <div key={i} className="rounded-2xl p-5" style={{ background: "var(--bg)" }}>
