@@ -56,8 +56,8 @@ export default function Header() {
           <div className="ml-auto flex items-center gap-2 shrink-0 whitespace-nowrap">
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
-              <Link href="/dashboard" className="btn !py-2 shadow-md">👤 <span className="hidden xs:inline">Dashboard</span></Link>
-              <button onClick={signOut} className="btn-ghost !py-2 hidden sm:inline-flex">Logout</button>
+              <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md" title="Dashboard">👤</Link>
+              <button onClick={signOut} className="btn-ghost !py-2 hidden md:inline-flex">Logout</button>
             </> : <>
               <Link href="/login" className="btn-ghost !py-2 !px-3 hidden md:inline-flex">Login</Link>
               <Link href="/signup" className="btn !py-2 shadow-md"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Get Started Free</span></Link>
@@ -73,7 +73,7 @@ export default function Header() {
                 <span className="mr-2">{n.icon}</span>{n.label}
               </Link>
             ))}
-            <Link href="/login" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg sm:hidden">🔑 Login</Link>
+            {userEmail ? <><Link href="/dashboard" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">👤 Dashboard</Link><button onClick={() => { setOpen(false); signOut(); }} className="px-3 py-2.5 rounded-lg text-left">🚪 Logout</button></> : <Link href="/login" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg md:hidden">🔑 Login</Link>}
           </nav>
         )}
       </header>
