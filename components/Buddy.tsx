@@ -13,8 +13,9 @@ const WELCOME: Msg = {
 const CHIPS = ["Show free tools", "Pricing", "How credits work", "How to pay"];
 const STORE_KEY = "smarttoolz-buddy-chat";
 const SPEAK_KEY = "smarttoolz-buddy-autospeak";
+const VOICE_KEY = "smarttoolz-buddy-voice";
 const CALL_GREETING =
-  "Assalam-o-Alaikum! Main SmartToolz Buddy hoon. Boliye, main sun raha hoon.";
+  "Assalam-o-Alaikum! Main SmartToolz Buddy hoon. Boliye, main sun rahi hoon.";
 
 function speakable(text: string) {
   return text
@@ -37,22 +38,70 @@ function detectLang(text: string): "ur" | "hi" | "roman-urdu" | "en" {
   return "en";
 }
 
-// Pick the best installed voice: Urdu first, then Hindi, then English.
-function pickVoice(lang: ReturnType<typeof detectLang>): { voice: SpeechSynthesisVoice | null; langTag: string } {
-  const voices = window.speechSynthesis?.getVoices() || [];
-  const find = (prefixes: string[]) =>
-    voices.find((v) => prefixes.some((p) => v.lang?.toLowerCase().startsWith(p))) || null;
+// Marley-style voice: the warmest natural female Hindi voice the browser has.
+// (Marley's exact voice comes from a server TTS that the public site cannot
+// call, so we get as close as the device allows: Swara / Google Hindi /
+// Kalpana first, then any Hindi/Urdu female, then the best English female.)
+const FEMALE_HINTS = [
+  "swara", "kalpana", "heera", "priya", "ananya", "kavya", "neerja",
+  "zira", "aria", "jenny", "samantha", "karen", "moira", "tessa",
+  "veena", "lekha", "female", "woman",
+];
+const MALE_HINTS = ["hemant", "madhur", "ravi", "david", "mark", "daniel", "alex", "male", "man"];
+
+function voiceScore(v: SpeechSynthesisVoice, lang: ReturnType<typeof detectLang>): number {
+  const name = v.name.toLowerCase();
+  const tag = (v.lang || "").toLowerCase();
+  let score = 0;
+  // Language fit
   if (lang === "ur") {
-    const v = find(["ur-pk", "ur", "hi-in", "hi"]);
-    return { voice: v, langTag: v?.lang || "ur-PK" };
+    if (tag.startsWith("ur-pk")) score += 60;
+    else if (tag.startsWith("ur")) score += 55;
+    else if (tag.startsWith("hi-in")) score += 45;
+    else if (tag.startsWith("hi")) score += 40;
+  } else if (lang === "hi" || lang === "roman-urdu") {
+    if (tag.startsWith("hi-in")) score += 60;
+    else if (tag.startsWith("hi")) score += 55;
+    else if (tag.startsWith("ur-pk")) score += 45;
+    else if (tag.startsWith("ur")) score += 40;
+  } else {
+    if (tag.startsWith("en-us")) score += 50;
+    else if (tag.startsWith("en-gb")) score += 45;
+    else if (tag.startsWith("en")) score += 40;
+    else if (tag.startsWith("hi") || tag.startsWith("ur")) score += 15;
   }
-  if (lang === "hi" || lang === "roman-urdu") {
-    // Hindi voice pronounces Roman Urdu/Hindi naturally; Urdu voice as backup.
-    const v = find(["hi-in", "hi", "ur-pk", "ur"]);
-    return { voice: v, langTag: v?.lang || "hi-IN" };
+  // Known natural female voices, in preference order
+  if (name.includes("swara")) score += 40; // Microsoft Swara (hi-IN, natural)
+  else if (name.includes("google") && (tag.startsWith("hi") || name.includes("हिन्दी") || name.includes("hindi"))) score += 38;
+  else if (name.includes("kalpana")) score += 34;
+  else if (name.includes("neerja")) score += 32;
+  else if (name.includes("heera")) score += 28;
+  else if (FEMALE_HINTS.some((h) => name.includes(h))) score += 22;
+  if (MALE_HINTS.some((h) => name.includes(h))) score -= 30;
+  if (name.includes("natural") || name.includes("neural")) score += 10;
+  if (v.default) score += 2;
+  return score;
+}
+
+function sortedVoices(voices: SpeechSynthesisVoice[], lang: ReturnType<typeof detectLang>) {
+  return [...voices].sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang));
+}
+
+// Pick the voice to speak with: user's saved choice wins, else best match.
+function pickVoice(
+  lang: ReturnType<typeof detectLang>,
+  chosenVoiceURI?: string
+): { voice: SpeechSynthesisVoice | null; langTag: string } {
+  const voices = window.speechSynthesis?.getVoices() || [];
+  if (chosenVoiceURI) {
+    const chosen = voices.find((v) => v.voiceURI === chosenVoiceURI);
+    if (chosen) return { voice: chosen, langTag: chosen.lang || "hi-IN" };
   }
-  const v = find(["en-us", "en-gb", "en"]);
-  return { voice: v, langTag: v?.lang || "en-US" };
+  const best = sortedVoices(voices, lang)[0] || null;
+  // Only use it if it is at least a plausible language match.
+  const usable = best && voiceScore(best, lang) > 0 ? best : null;
+  const fallbackTag = lang === "ur" ? "ur-PK" : lang === "en" ? "en-US" : "hi-IN";
+  return { voice: usable, langTag: usable?.lang || fallbackTag };
 }
 
 export default function Buddy() {
@@ -65,6 +114,10 @@ export default function Buddy() {
   const [listening, setListening] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [chosenVoiceURI, setChosenVoiceURI] = useState(""); // "" = auto (Marley style)
+  const chosenVoiceRef = useRef("");
+  chosenVoiceRef.current = chosenVoiceURI;
 
   // Voice call state
   const [callMode, setCallMode] = useState(false);
@@ -101,12 +154,14 @@ export default function Buddy() {
         if (Array.isArray(parsed) && parsed.length) setMsgs(parsed.slice(-30));
       }
       setAutoSpeak(localStorage.getItem(SPEAK_KEY) === "1");
+      setChosenVoiceURI(localStorage.getItem(VOICE_KEY) || "");
     } catch {}
     const w = window as any;
     setMicOk(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
     try {
-      window.speechSynthesis?.getVoices();
-      if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
+      const loadVoices = () => setVoices(window.speechSynthesis?.getVoices() || []);
+      loadVoices();
+      if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
     } catch {}
   }, []);
 
@@ -128,11 +183,13 @@ export default function Buddy() {
     window.speechSynthesis.cancel();
     const token = ++speakTokenRef.current;
     const u = new SpeechSynthesisUtterance(clean);
-    const { voice, langTag } = pickVoice(detectLang(clean));
+    const lang = detectLang(clean);
+    const { voice, langTag } = pickVoice(lang, chosenVoiceRef.current);
     if (voice) u.voice = voice;
     u.lang = langTag;
-    u.rate = 0.98;
-    u.pitch = 1.05;
+    // Warm, friendly dost-wali delivery, close to Marley's pace.
+    u.rate = lang === "en" ? 0.97 : 0.94;
+    u.pitch = 1.08;
     let done = false;
     const finish = () => {
       if (done || token !== speakTokenRef.current) return;
@@ -381,7 +438,24 @@ export default function Buddy() {
     setAutoSpeak(v);
     try { localStorage.setItem(SPEAK_KEY, v ? "1" : "0"); } catch {}
     if (!v) stopSpeaking();
-    else speak("Voice on! Main apne jawab bol kar bhi suna doon ga.", undefined);
+    else speak("Voice on! Main apne jawab bol kar bhi suna doon gi.", undefined);
+  };
+
+  const chooseVoice = (uri: string) => {
+    setChosenVoiceURI(uri);
+    chosenVoiceRef.current = uri;
+    try {
+      if (uri) localStorage.setItem(VOICE_KEY, uri);
+      else localStorage.removeItem(VOICE_KEY);
+    } catch {}
+  };
+
+  const previewVoice = () => {
+    stopRecognition();
+    setStatus("speaking");
+    speak("Assalam-o-Alaikum! Main SmartToolz Buddy hoon. Kaisi lagi meri awaz?", undefined, () => {
+      if (callActiveRef.current && !callMutedRef.current) listenRef.current();
+    });
   };
 
   const clearChat = () => {
@@ -491,6 +565,44 @@ export default function Buddy() {
                     )}
                   </>
                 )}
+              </div>
+
+              {/* Voice picker */}
+              <div className="w-full mt-3 bg-white/15 rounded-2xl px-3.5 py-3">
+                <label htmlFor="buddy-voice" className="block text-xs font-bold opacity-90 mb-1.5">
+                  🎙️ Buddy ki awaz
+                </label>
+                <div className="flex items-center gap-2">
+                  <select
+                    id="buddy-voice"
+                    value={chosenVoiceURI}
+                    onChange={(e) => chooseVoice(e.target.value)}
+                    className="flex-1 min-w-0 rounded-xl px-2.5 py-2 text-sm text-slate-800 bg-white"
+                    aria-label="Choose Buddy voice"
+                  >
+                    <option value="">Auto — Marley style (best Hindi female)</option>
+                    {sortedVoices(voices, "roman-urdu")
+                      .filter((v) => /^(hi|ur|en)/i.test(v.lang || ""))
+                      .map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    onClick={previewVoice}
+                    title="Hear this voice"
+                    aria-label="Hear this voice"
+                    className="shrink-0 h-10 px-3 rounded-xl bg-white text-slate-800 text-sm font-bold shadow hover:opacity-90"
+                  >
+                    🔊 Suno
+                  </button>
+                </div>
+                <p className="text-[11px] opacity-75 mt-1.5">
+                  {voices.length
+                    ? "Awaz tumhare browser ki hai — Hindi female voice sab se natural lage gi."
+                    : "Browser voices load ho rahi hain…"}
+                </p>
               </div>
 
               {/* Call controls */}
