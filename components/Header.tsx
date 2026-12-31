@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
 
 const nav = [
   { label: "Home", href: "/", icon: "🏠" },
@@ -16,6 +17,14 @@ export default function Header() {
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  useEffect(() => {
+    const sb = getSupabase(); if (!sb) return;
+    sb.auth.getUser().then(({ data }) => setUserEmail(data.user?.email || null));
+    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => setUserEmail(session?.user?.email || null));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+  const signOut = async () => { const sb = getSupabase(); if (sb) await sb.auth.signOut(); setUserEmail(null); };
   useEffect(() => { const d = localStorage.getItem("theme") === "dark"; setDark(d); document.documentElement.classList.toggle("dark", d); }, []);
   const toggle = () => { const d = !dark; setDark(d); localStorage.setItem("theme", d ? "dark" : "light"); document.documentElement.classList.toggle("dark", d); };
   const isActive = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href.split("?")[0]) && !href.includes("?");
@@ -44,8 +53,13 @@ export default function Header() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
-            <Link href="/login" className="btn-ghost !py-2 hidden sm:inline-flex">Login</Link>
-            <Link href="/signup" className="btn !py-2 shadow-md">Get Started Free</Link>
+            {userEmail ? <>
+              <Link href="/dashboard" className="btn !py-2 shadow-md">👤 Dashboard</Link>
+              <button onClick={signOut} className="btn-ghost !py-2 hidden sm:inline-flex">Logout</button>
+            </> : <>
+              <Link href="/login" className="btn-ghost !py-2 hidden sm:inline-flex">Login</Link>
+              <Link href="/signup" className="btn !py-2 shadow-md">Get Started Free</Link>
+            </>}
             <button onClick={() => setOpen(!open)} aria-label="Menu" className="btn-ghost !px-3 !py-2 lg:hidden">{open ? "✕" : "☰"}</button>
           </div>
         </div>
