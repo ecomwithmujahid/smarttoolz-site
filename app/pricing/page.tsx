@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 const plans = [
   { name: "Free", monthly: 0, credits: "200 AI credits/month", features: ["All free browser tools", "10 MB file limit", "Merge up to 5 PDFs", "Community support"] },
@@ -8,6 +8,8 @@ const plans = [
 ];
 export default function Pricing() {
   const [yearly, setYearly] = useState(false);
+  const [methods, setMethods] = useState<any[]>([]);
+  useEffect(() => { fetch("/api/payment-methods").then(r => r.json()).then(d => setMethods(d.methods || [])).catch(() => {}); }, []);
   return <div className="max-w-6xl mx-auto px-4 py-16 text-center">
     <h1 className="text-4xl font-extrabold">Simple pricing</h1>
     <p className="muted mt-2">Start free. Upgrade when you need more AI credits.</p>
@@ -28,6 +30,25 @@ export default function Pricing() {
             {p.monthly === 0 ? "Start free" : `Choose ${p.name}`}</Link>
         </div>); })}
     </div>
-    <p className="muted text-sm mt-8">Paid checkout opens after payment setup is completed and verified. Plans are never activated without a verified payment.</p>
+    {methods.length > 0 ? (
+      <div className="card p-7 mt-10 text-left max-w-3xl mx-auto">
+        <h2 className="font-extrabold text-xl mb-1">💳 Pay by JazzCash, Easypaisa or Bank</h2>
+        <p className="muted text-sm mb-5">Send your payment to any account below, then WhatsApp us your payment screenshot with your account email. Your plan is activated after verification.</p>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {methods.map((m: any, i: number) => (
+            <div key={i} className="rounded-2xl p-5" style={{ background: "var(--bg)" }}>
+              <p className="font-bold capitalize">{m.method === "bank" ? "🏦 " + (m.bank_name || "Bank Account") : "📱 " + m.method}</p>
+              {m.account_title && <p className="text-sm mt-2"><span className="muted">Account Title:</span> <b>{m.account_title}</b></p>}
+              <p className="text-sm"><span className="muted">Account Number:</span> <b>{m.account_number}</b></p>
+              {m.iban && <p className="text-sm break-all"><span className="muted">IBAN:</span> <b>{m.iban}</b></p>}
+              {m.instructions && <p className="text-sm muted mt-2">{m.instructions}</p>}
+            </div>
+          ))}
+        </div>
+        <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn justify-center w-full mt-6">📲 Send Payment Screenshot on WhatsApp</a>
+      </div>
+    ) : (
+      <p className="muted text-sm mt-8">Paid checkout opens after payment setup is completed and verified. Plans are never activated without a verified payment.</p>
+    )}
   </div>;
 }

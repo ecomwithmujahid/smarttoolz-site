@@ -27,6 +27,25 @@ export default function Admin() {
   const [msg, setMsg] = useState("");
   const [pay, setPay] = useState({ email: "", amount: "", currency: "PKR", method: "jazzcash", plan: "pro", note: "" });
   const [payMsg, setPayMsg] = useState("");
+  const [methods, setMethods] = useState<any[]>([]);
+  const [pm, setPm] = useState({ method: "jazzcash", bank_name: "", account_title: "", account_number: "", iban: "", instructions: "" });
+  const [pmMsg, setPmMsg] = useState("");
+  const loadMethods = async () => {
+    const r = await fetch("/api/admin/payment-methods");
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setMethods(d.methods || []); else setPmMsg("⚠️ " + (d.error || "Could not load payment methods."));
+  };
+  const addMethod = async (e: React.FormEvent) => {
+    e.preventDefault(); setPmMsg("Saving…");
+    const r = await fetch("/api/admin/payment-methods", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pm) });
+    const d = await r.json().catch(() => ({}));
+    setPmMsg(r.ok ? "✅ Payment method saved. Ab ye users ko Pricing page par nazar aaye ga." : "⚠️ " + (d.error || "Failed."));
+    if (r.ok) { setPm({ method: "jazzcash", bank_name: "", account_title: "", account_title2: "", account_number: "", iban: "", instructions: "" } as any); loadMethods(); }
+  };
+  const deleteMethod = async (id: number) => {
+    await fetch("/api/admin/payment-methods", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    loadMethods();
+  };
   const addPayment = async (e: React.FormEvent) => {
     e.preventDefault(); setPayMsg("Saving…");
     const r = await fetch("/api/admin/manual-payment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pay) });
@@ -62,7 +81,7 @@ export default function Admin() {
     if (!isAdmin) return;
     if (section === "users") loadRows("profiles");
     if (section === "subscriptions") loadRows("subscriptions");
-    if (section === "payments") loadRows("payments");
+    if (section === "payments") { loadRows("payments"); loadMethods(); }
   }, [section, isAdmin]);
 
   const login = async (e: React.FormEvent) => {
@@ -170,6 +189,31 @@ export default function Admin() {
               <button className="btn justify-center sm:col-span-2">Save Payment & Activate Plan</button>
             </form>
             {payMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{payMsg}</p>}
+          </div>
+          <div className="card p-6 max-w-2xl mb-6">
+            <h2 className="font-bold text-lg mb-1">🏦 My Payment Methods (Receiving Accounts)</h2>
+            <p className="muted text-sm mb-4">Apne JazzCash, Easypaisa ya bank account ki details add karo — ye users ko Pricing page par nazar aayen gi taake wo payment bhej saken.</p>
+            <form onSubmit={addMethod} className="grid sm:grid-cols-2 gap-3">
+              <select className="input" value={pm.method} onChange={e => setPm({ ...pm, method: e.target.value })}>
+                <option value="jazzcash">📱 JazzCash</option>
+                <option value="easypaisa">📱 Easypaisa</option>
+                <option value="bank">🏦 Bank Account</option>
+              </select>
+              <input className="input" placeholder="Bank name (e.g. Meezan Bank)" value={pm.bank_name} onChange={e => setPm({ ...pm, bank_name: e.target.value })} />
+              <input className="input" placeholder="Account title (name)" value={pm.account_title} onChange={e => setPm({ ...pm, account_title: e.target.value })} />
+              <input className="input" placeholder="Account / mobile number" value={pm.account_number} onChange={e => setPm({ ...pm, account_number: e.target.value })} required />
+              <input className="input sm:col-span-2" placeholder="IBAN (optional, e.g. PK36MEZN...)" value={pm.iban} onChange={e => setPm({ ...pm, iban: e.target.value })} />
+              <input className="input sm:col-span-2" placeholder="Instructions (optional)" value={pm.instructions} onChange={e => setPm({ ...pm, instructions: e.target.value })} />
+              <button className="btn justify-center sm:col-span-2">Save Payment Method</button>
+            </form>
+            {pmMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{pmMsg}</p>}
+            {methods.length > 0 && <div className="mt-5 space-y-2">
+              {methods.map((m: any) => <div key={m.id} className="flex items-center gap-3 rounded-xl p-3 text-sm" style={{ background: "var(--bg)" }}>
+                <span className="font-bold capitalize">{m.method === "bank" ? "🏦 " + (m.bank_name || "Bank") : "📱 " + m.method}</span>
+                <span className="muted">{m.account_title} · {m.account_number}{m.iban ? " · " + m.iban : ""}</span>
+                <button onClick={() => deleteMethod(m.id)} className="ml-auto font-semibold" style={{ color: "#DC2626" }}>Delete</button>
+              </div>)}
+            </div>}
           </div>
           <h2 className="font-bold mb-3">Payment History</h2>
           {tableFor(["Amount", "Currency", "Method", "Status", "Created At"])}
