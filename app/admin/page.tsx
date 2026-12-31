@@ -25,6 +25,15 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [username, setUsername] = useState(""); const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+  const [pay, setPay] = useState({ email: "", amount: "", currency: "PKR", method: "jazzcash", plan: "pro", note: "" });
+  const [payMsg, setPayMsg] = useState("");
+  const addPayment = async (e: React.FormEvent) => {
+    e.preventDefault(); setPayMsg("Saving…");
+    const r = await fetch("/api/admin/manual-payment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pay) });
+    const d = await r.json().catch(() => ({}));
+    setPayMsg(r.ok ? "✅ " + d.message : "⚠️ " + (d.error || "Failed."));
+    if (r.ok) { loadRows("payments"); loadCounts(); }
+  };
 
   const loadCounts = async () => {
     const sb = getSupabase(); if (!sb) return;
@@ -136,7 +145,35 @@ export default function Admin() {
         </>}
         {section === "users" && tableFor(["Email", "Plan", "Credits", "Created At"])}
         {section === "subscriptions" && tableFor(["Plan", "Status", "Created At"])}
-        {section === "payments" && tableFor(["Amount", "Currency", "Status", "Created At"])}
+        {section === "payments" && <>
+          <div className="card p-6 max-w-2xl mb-6">
+            <h2 className="font-bold text-lg mb-1">➕ Add Manual Payment</h2>
+            <p className="muted text-sm mb-4">JazzCash, Easypaisa ya bank transfer se payment aaye to yahan add karo — user ka plan foran activate ho jaye ga.</p>
+            <form onSubmit={addPayment} className="grid sm:grid-cols-2 gap-3">
+              <input className="input" type="email" placeholder="User email (jo signup mein use ki)" value={pay.email} onChange={e => setPay({ ...pay, email: e.target.value })} required />
+              <input className="input" type="number" min="1" placeholder="Amount (e.g. 1500)" value={pay.amount} onChange={e => setPay({ ...pay, amount: e.target.value })} required />
+              <select className="input" value={pay.method} onChange={e => setPay({ ...pay, method: e.target.value })}>
+                <option value="jazzcash">📱 JazzCash</option>
+                <option value="easypaisa">📱 Easypaisa</option>
+                <option value="bank">🏦 Bank Account</option>
+                <option value="cash">💵 Cash</option>
+              </select>
+              <select className="input" value={pay.currency} onChange={e => setPay({ ...pay, currency: e.target.value })}>
+                <option value="PKR">PKR</option><option value="USD">USD</option>
+              </select>
+              <select className="input" value={pay.plan} onChange={e => setPay({ ...pay, plan: e.target.value })}>
+                <option value="pro">💎 Pro — 2,000 credits / 30 days</option>
+                <option value="business">🏢 Business — 10,000 credits / 30 days</option>
+                <option value="free">Free — 200 credits</option>
+              </select>
+              <input className="input" placeholder="Note (optional, e.g. transaction ID)" value={pay.note} onChange={e => setPay({ ...pay, note: e.target.value })} />
+              <button className="btn justify-center sm:col-span-2">Save Payment & Activate Plan</button>
+            </form>
+            {payMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{payMsg}</p>}
+          </div>
+          <h2 className="font-bold mb-3">Payment History</h2>
+          {tableFor(["Amount", "Currency", "Method", "Status", "Created At"])}
+        </>}
         {section === "tools" && <div className="card overflow-x-auto"><table className="w-full text-sm">
           <thead><tr className="text-left muted border-b" style={{ borderColor: "var(--border)" }}><th className="p-3">Tool</th><th className="p-3">Category</th><th className="p-3">Type</th><th className="p-3">Credits</th><th className="p-3">Open</th></tr></thead>
           <tbody>{tools.map(t => <tr key={t.slug} className="border-b" style={{ borderColor: "var(--border)" }}>
