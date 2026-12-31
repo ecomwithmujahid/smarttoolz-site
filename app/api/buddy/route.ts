@@ -102,7 +102,7 @@ export async function POST(req: Request) {
               role: "system",
               content: voiceMode
                 ? SYSTEM +
-                  `\n\nVOICE CALL MODE: Your reply will be spoken out loud, like a phone call. Keep it very short — 2-3 small lines maximum, one idea at a time, then stop so the user can speak. No links, no paths, no emojis, no markdown, no lists. If the user speaks Urdu/Hindi (any script), reply in easy Roman Urdu/Hindi so it sounds natural when spoken. End with a short friendly prompt sometimes, like "Aur kuch poochna hai?" or "Anything else?"`
+                  `\n\nVOICE CALL MODE: Your reply will be spoken out loud, like a phone call with a dost. Sound like a real person, not a robot: start naturally sometimes with a small filler like "Hmm, theek hai", "Acha, suno" or "Bilkul" (not every time), use easy everyday words, and keep it very short — 2-3 small lines maximum, one idea at a time, then stop so the user can speak. No links, no paths, no emojis, no markdown, no lists, no formal/bookish language. If the user speaks Urdu/Hindi (any script), reply ONLY in easy Roman Urdu/Hindi (Latin letters) — never Devanagari, never Urdu script. End with a short friendly prompt sometimes, like "Aur kuch poochna hai?" or "Anything else?"`
                 : SYSTEM,
             },
             ...history,

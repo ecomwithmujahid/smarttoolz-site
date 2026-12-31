@@ -15,7 +15,7 @@ const STORE_KEY = "smarttoolz-buddy-chat";
 const SPEAK_KEY = "smarttoolz-buddy-autospeak";
 const VOICE_KEY = "smarttoolz-buddy-voice";
 const CALL_GREETING =
-  "Assalam-o-Alaikum! Main SmartToolz Buddy hoon. Boliye, main sun rahi hoon.";
+  "Assalam-o-Alaikum! Main Buddy hoon, bolo kya help karoon?";
 
 function speakable(text: string) {
   return text
@@ -36,6 +36,61 @@ function detectLang(text: string): "ur" | "hi" | "roman-urdu" | "en" {
   if (/[\u0900-\u097F]/.test(text)) return "hi";
   if (ROMAN_URDU.test(text)) return "roman-urdu";
   return "en";
+}
+
+
+// Recognition with hi-IN understands Urdu/Hindi speech best, but it writes
+// Devanagari. The user reads Roman Urdu, so convert the transcript (and any
+// script reply) to Roman before showing/sending it.
+const DEV_VOWELS: Record<string, string> = {
+  "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+  "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o",
+};
+const DEV_MATRAS: Record<string, string> = {
+  "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+  "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o",
+};
+const DEV_CONS: Record<string, string> = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng", "च": "ch", "छ": "chh",
+  "ज": "j", "झ": "jh", "ञ": "ny", "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh",
+  "ण": "n", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n", "प": "p",
+  "फ": "f", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r", "ल": "l",
+  "व": "w", "श": "sh", "ष": "sh", "स": "s", "ह": "h", "ड़": "r", "ढ़": "rh",
+  "फ़": "f", "ज़": "z", "क़": "q", "ख़": "kh", "ग़": "gh",
+};
+const URDU_MAP: Record<string, string> = {
+  "ا": "a", "آ": "aa", "ب": "b", "پ": "p", "ت": "t", "ٹ": "t", "ث": "s",
+  "ج": "j", "چ": "ch", "ح": "h", "خ": "kh", "د": "d", "ڈ": "d", "ذ": "z",
+  "ر": "r", "ڑ": "r", "ز": "z", "ژ": "zh", "س": "s", "ش": "sh", "ص": "s",
+  "ض": "z", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "q",
+  "ک": "k", "گ": "g", "ل": "l", "م": "m", "ن": "n", "ں": "n", "و": "o",
+  "ہ": "h", "ھ": "h", "ء": "", "ی": "i", "ے": "e", "ئ": "i",
+};
+function toRoman(text: string): string {
+  if (!/[\u0900-\u097F\u0600-\u06FF]/.test(text)) return text;
+  const chars = [...text];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    const next = chars[i + 1] || "";
+    if (DEV_CONS[c]) {
+      out += DEV_CONS[c];
+      // Inherent "a": dropped before a matra/virama, at word end, and
+      // before a following long-vowel syllable (karna, samjha, ...).
+      const nextNext = chars[i + 2] || "";
+      const wordEnd = !next || /[\s.,!?;:]/.test(next);
+      const longNext = !!DEV_CONS[next] && ["ा", "ी", "ू", "ै", "ौ", "ो", "े"].includes(nextNext);
+      if (!DEV_MATRAS[next] && next !== "्" && !wordEnd && !longNext) out += "a";
+    } else if (DEV_VOWELS[c]) out += DEV_VOWELS[c];
+    else if (DEV_MATRAS[c]) out += DEV_MATRAS[c];
+    else if (c === "ं" || c === "ँ") out += "n";
+    else if (c === "ः") out += "h";
+    else if (c === "्" || c === "़") { /* virama / nukta: silent */ }
+    else if (URDU_MAP[c] !== undefined) out += URDU_MAP[c];
+    else if (/[\u0900-\u097F\u0600-\u06FF]/.test(c)) { /* drop other script marks */ }
+    else out += c;
+  }
+  return out.replace(/\s+/g, " ").trim();
 }
 
 // Marley-style voice: the warmest natural female Hindi voice the browser has.
@@ -126,6 +181,7 @@ export default function Buddy() {
   const [callUserText, setCallUserText] = useState("");
   const [callBuddyText, setCallBuddyText] = useState("");
   const [callError, setCallError] = useState("");
+  const [callNotice, setCallNotice] = useState("");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -137,7 +193,10 @@ export default function Buddy() {
   const callActiveRef = useRef(false);
   const callMutedRef = useRef(false);
   const callStatusRef = useRef<CallStatus>("idle");
-  const recogLangRef = useRef("ur-PK"); // fall back to hi-IN, then en-US if unsupported
+  const recogLangRef = useRef("hi-IN"); // best for Urdu/Hindi speech; transcript is transliterated to Roman
+  const recogGenRef = useRef(0); // guards against stale recognition instances killing the live one
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryRef = useRef(0);
   const speakTokenRef = useRef(0);
 
   const setStatus = (s: CallStatus) => {
@@ -178,7 +237,7 @@ export default function Buddy() {
 
   const speak = useCallback((text: string, idx?: number, onDone?: () => void) => {
     if (!("speechSynthesis" in window)) { onDone?.(); return; }
-    const clean = speakable(text);
+    const clean = speakable(toRoman(text));
     if (!clean) { onDone?.(); return; }
     window.speechSynthesis.cancel();
     const token = ++speakTokenRef.current;
@@ -187,41 +246,56 @@ export default function Buddy() {
     const { voice, langTag } = pickVoice(lang, chosenVoiceRef.current);
     if (voice) u.voice = voice;
     u.lang = langTag;
-    // Warm, friendly dost-wali delivery, close to Marley's pace.
-    u.rate = lang === "en" ? 0.97 : 0.94;
-    u.pitch = 1.08;
+    // Natural dost-wali delivery: normal speed, no chipmunk pitch.
+    u.rate = 1.0;
+    u.pitch = 1.0;
     let done = false;
+    let safety: ReturnType<typeof setTimeout> | null = null;
+    let keepAlive: ReturnType<typeof setInterval> | null = null;
     const finish = () => {
       if (done || token !== speakTokenRef.current) return;
       done = true;
+      if (safety) clearTimeout(safety);
+      if (keepAlive) clearInterval(keepAlive);
       if (idx !== undefined) setSpeakingIdx(null);
       onDone?.();
     };
     if (idx !== undefined) setSpeakingIdx(idx);
     u.onend = finish;
     u.onerror = finish;
-    window.speechSynthesis.speak(u);
-    // Safety: some browsers never fire onend for long text — resume loop anyway.
+    // Chrome often drops an utterance queued in the same tick as cancel().
+    setTimeout(() => {
+      if (token !== speakTokenRef.current) return;
+      try { window.speechSynthesis.speak(u); } catch { finish(); }
+    }, 60);
+    // Chrome pauses long utterances; nudge it so the reply finishes.
+    keepAlive = setInterval(() => {
+      try { window.speechSynthesis.resume(); } catch {}
+    }, 4000);
+    // Safety: some browsers never fire onend — resume the loop anyway.
     if (onDone) {
-      const est = Math.min(30000, 2500 + clean.length * 95);
-      setTimeout(finish, est);
+      const est = Math.min(30000, 3000 + clean.length * 110);
+      safety = setTimeout(finish, est);
     }
   }, []);
 
   const fetchReply = useCallback(async (history: Msg[], voice: boolean): Promise<string> => {
+    const fallback = voice
+      ? "Sorry, abhi jawab nahi aa raha. Ek dafa phir bolo, main sun rahi hoon."
+      : "Sorry, something went wrong 🙏 Please try again, or message us on WhatsApp: +92 309 8404808.";
     try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
       const r = await fetch("/api/buddy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: history.slice(-10), voice }),
-      });
+        signal: ctrl.signal,
+      }).finally(() => clearTimeout(timer));
       const d = await r.json().catch(() => ({}));
-      return (
-        d.reply ||
-        "Sorry, something went wrong 🙏 Please try again, or message us on WhatsApp: +92 309 8404808."
-      );
+      return d.reply ? toRoman(d.reply) : fallback;
     } catch {
-      return "Sorry, I couldn't connect 🙏 Please check your internet and try again, or message us on WhatsApp: +92 309 8404808.";
+      return fallback;
     }
   }, []);
 
@@ -242,16 +316,25 @@ export default function Buddy() {
   }, [busy, fetchReply, speak]);
 
   // ---------- Voice call loop: listen -> think -> speak -> listen ----------
+  // Every recognition instance gets a generation number. Stale instances
+  // (aborted by tap-to-talk / restart) must never restart listening, or
+  // they abort the live instance in an endless loop and no reply ever comes.
   const stopRecognition = useCallback(() => {
+    recogGenRef.current++;
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    silenceTimerRef.current = null;
     try { recogRef.current?.abort(); } catch {}
     recogRef.current = null;
   }, []);
 
   const handleCallSpeech = useCallback(async (text: string) => {
     if (!callActiveRef.current) return;
-    setCallUserText(text);
+    const clean = toRoman(text).trim();
+    if (!clean) { listenRef.current(); return; }
+    setCallNotice("");
+    setCallUserText(clean);
     setStatus("thinking");
-    const next: Msg[] = [...msgsRef.current, { role: "user", content: text }];
+    const next: Msg[] = [...msgsRef.current, { role: "user", content: clean }];
     setMsgs(next);
     const reply = await fetchReply(next, true);
     if (!callActiveRef.current) return;
@@ -269,60 +352,83 @@ export default function Buddy() {
     const w = window as any;
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      setCallError("Voice call needs Chrome or Edge browser. Please open this site in Chrome to talk with Buddy 📞");
+      setCallError("Voice call ke liye Chrome ya Edge browser chahiye. Is site ko Chrome mein kholo, phir call karo 📞");
       setStatus("error");
       return;
     }
     stopRecognition();
+    const gen = ++recogGenRef.current;
+    const alive = () => gen === recogGenRef.current && callActiveRef.current;
     const rec = new SR();
     recogRef.current = rec;
-    rec.lang = recogLangRef.current; // ur-PK first: understands Urdu/Hindi speech
+    rec.lang = recogLangRef.current; // hi-IN understands Urdu/Hindi; shown in Roman
     rec.interimResults = true;
-    rec.continuous = false;
-    let finalText = "";
-    let handled = false;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    let heard = "";
+    let submitted = false;
+    const submit = () => {
+      if (submitted || !alive()) return;
+      const text = heard.trim();
+      if (!text) return;
+      submitted = true;
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      recogGenRef.current++; // this instance is done; its onend must not restart
+      try { rec.stop(); } catch {}
+      handleCallSpeech(text);
+    };
+    const armSilenceTimer = () => {
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      // User ruk gaya = baat khatam. Final result ka wait mat karo, interim
+      // text hi bhej do — warna jawab kabhi aata hi nahi.
+      silenceTimerRef.current = setTimeout(submit, 1800);
+    };
     rec.onresult = (e: any) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += t;
-        else interim += t;
-      }
-      setCallUserText((finalText + interim).trim());
+      if (!alive() || submitted) return;
+      retryRef.current = 0;
+      let text = "";
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      heard = text;
+      setCallUserText(toRoman(text));
+      if (text.trim()) armSilenceTimer();
     };
     rec.onerror = (e: any) => {
-      if (!callActiveRef.current) return;
-      if (e?.error === "language-not-supported" || e?.error === "service-not-allowed") {
-        // Try the next recognition language.
-        recogLangRef.current =
-          recogLangRef.current === "ur-PK" ? "hi-IN" : recogLangRef.current === "hi-IN" ? "en-US" : "en-US";
-        if (recogLangRef.current !== "en-US" || e?.error === "language-not-supported") {
-          setTimeout(() => listenRef.current(), 250);
-          return;
-        }
-      }
-      if (e?.error === "not-allowed" || e?.error === "audio-capture") {
-        setCallError("Microphone permission nahi mili 🎤 Browser settings mein mic allow karo, phir dobara call karo.");
+      if (!alive() || submitted) return;
+      const err = e?.error || "";
+      if (err === "not-allowed" || err === "audio-capture") {
+        setCallError("Microphone permission nahi mili 🎤 Browser ki address bar mein mic allow karo, phir Tap to talk dabao.");
         setStatus("error");
         return;
       }
-      // no-speech / aborted / network: onend will restart listening.
+      if (err === "language-not-supported" || err === "service-not-allowed") {
+        recogLangRef.current =
+          recogLangRef.current === "hi-IN" ? "en-IN" : "en-US";
+        setCallNotice("Ek second, dobara sun rahi hoon…");
+        setTimeout(() => { if (alive()) listenRef.current(); }, 300);
+        return;
+      }
+      if (err === "network") {
+        retryRef.current++;
+        setCallNotice("Internet slow hai, dobara sun rahi hoon…");
+        const backoff = Math.min(4000, 800 * retryRef.current);
+        setTimeout(() => { if (alive() && !submitted) listenRef.current(); }, backoff);
+        return;
+      }
+      // no-speech / aborted: onend handles the restart.
     };
     rec.onend = () => {
-      if (!callActiveRef.current || handled) return;
-      if (finalText.trim()) {
-        handled = true;
-        handleCallSpeech(finalText.trim());
-      } else if (!callMutedRef.current && callStatusRef.current === "listening") {
-        // Silence — keep the call alive and listen again.
-        setTimeout(() => listenRef.current(), 350);
+      if (!alive() || submitted) return;
+      if (heard.trim()) { submit(); return; }
+      if (!callMutedRef.current && callStatusRef.current === "listening") {
+        // Khamoshi — call zinda rakho, thora ruk kar dobara suno.
+        setTimeout(() => { if (alive()) listenRef.current(); }, 400);
       }
     };
     try {
       rec.start();
       setStatus("listening");
     } catch {
-      setTimeout(() => listenRef.current(), 500);
+      setTimeout(() => { if (alive()) listenRef.current(); }, 600);
     }
   }, [handleCallSpeech, stopRecognition]);
   const listenRef = useRef(listen);
@@ -330,6 +436,8 @@ export default function Buddy() {
 
   const startCall = () => {
     setCallError("");
+    setCallNotice("");
+    retryRef.current = 0;
     setCallUserText("");
     setCallBuddyText("");
     setCallMuted(false);
@@ -337,7 +445,7 @@ export default function Buddy() {
     setCallMode(true);
     if (!micOk) {
       callActiveRef.current = false;
-      setCallError("Voice call needs Chrome or Edge browser. Please open this site in Chrome to talk with Buddy 📞");
+      setCallError("Voice call ke liye Chrome ya Edge browser chahiye. Is site ko Chrome mein kholo, phir call karo 📞");
       setStatus("error");
       return;
     }
@@ -418,12 +526,13 @@ export default function Buddy() {
         if (e.results[i].isFinal) finalText += t;
         else interim += t;
       }
-      setInput((finalText + interim).trim());
+      setInput(toRoman(finalText + interim));
     };
     rec.onerror = () => setListening(false);
     rec.onend = () => {
       setListening(false);
-      if (finalText.trim()) send(finalText);
+      const text = toRoman(finalText).trim() || inputRef.current?.value.trim() || "";
+      if (text) send(text);
     };
     try {
       rec.start();
@@ -467,9 +576,9 @@ export default function Buddy() {
   if (pathname?.startsWith("/admin")) return null;
 
   const callStatusText =
-    callStatus === "listening" ? "🎧 Listening… boliye"
-    : callStatus === "thinking" ? "🤔 Thinking…"
-    : callStatus === "speaking" ? "🔊 Speaking…"
+    callStatus === "listening" ? "🎧 Sun rahi hoon… bolo"
+    : callStatus === "thinking" ? "🤔 Ek second, soch rahi hoon…"
+    : callStatus === "speaking" ? "🔊 Bol rahi hoon…"
     : callStatus === "muted" ? "🔇 Muted — mic off hai"
     : callStatus === "error" ? "⚠️ Call issue"
     : "📞 Voice Call";
@@ -515,6 +624,7 @@ export default function Buddy() {
             >
               <p className="font-extrabold text-lg">SmartToolz Buddy</p>
               <p className="text-sm opacity-90 mt-0.5" aria-live="polite">{callStatusText}</p>
+              {callNotice && <p className="text-xs opacity-80 mt-0.5">{callNotice}</p>}
 
               {/* Avatar with animated rings */}
               <button
