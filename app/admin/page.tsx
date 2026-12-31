@@ -152,7 +152,7 @@ export default function Admin() {
         <button onClick={logout} className="w-full text-left text-xs px-3 py-2 rounded-lg" style={{ background: "#1E293B", color: "#CBD5E1" }}>🚪 Log out</button>
       </div>
     </aside>
-    <div className="flex-1 p-5 md:p-10 min-w-0">
+    <div className="flex-1 p-3 sm:p-5 md:p-10 min-w-0">
       <div className="flex gap-2 overflow-x-auto pb-3 md:hidden">
         {sections.map(s => (
           <button key={s.id} onClick={() => setSection(s.id)} className="shrink-0 px-3 py-2 rounded-lg text-sm font-medium"
@@ -178,7 +178,7 @@ export default function Admin() {
         {section === "users" && tableFor(["Email", "Plan", "Credits", "Created At"])}
         {section === "subscriptions" && tableFor(["Plan", "Status", "Created At"])}
         {section === "payments" && <>
-          <div className="card p-6 max-w-2xl mb-6">
+          <div className="card p-4 sm:p-6 max-w-2xl mb-6">
             <h2 className="font-bold text-lg mb-1">➕ Add Manual Payment</h2>
             <p className="muted text-sm mb-4">JazzCash, Easypaisa ya bank transfer se payment aaye to yahan add karo — user ka plan foran activate ho jaye ga.</p>
             <form onSubmit={addPayment} className="grid sm:grid-cols-2 gap-3">
@@ -203,7 +203,7 @@ export default function Admin() {
             </form>
             {payMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{payMsg}</p>}
           </div>
-          <div className="card p-6 max-w-2xl mb-6">
+          <div className="card p-4 sm:p-6 max-w-2xl mb-6">
             <h2 className="font-bold text-lg mb-1">🏦 My Payment Methods (Receiving Accounts)</h2>
             <p className="muted text-sm mb-4">Apne JazzCash, Easypaisa ya bank account ki details add karo — ye users ko Pricing page par nazar aayen gi taake wo payment bhej saken.</p>
             <form onSubmit={addMethod} className="grid sm:grid-cols-2 gap-3">
@@ -228,7 +228,7 @@ export default function Admin() {
               </div>)}
             </div>}
           </div>
-          <div className="card p-6 max-w-3xl mb-6">
+          <div className="card p-4 sm:p-6 max-w-3xl mb-6">
             <h2 className="font-bold text-lg mb-1">🧾 Payment Proofs (AI Checked)</h2>
             <p className="muted text-sm mb-4">Users ke bheje hue UID + payment screenshots. AI ne screenshot parh kar verdict diya hai — final Approve tum karo ge, tab plan activate ho ga.</p>
             {proofMsg2 && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg2}</p>}

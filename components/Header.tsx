@@ -34,9 +34,9 @@ export default function Header() {
         ⚡ 22 free tools in one place — AI, PDF, Image &amp; more. No installation needed.
       </div>
       <header className="sticky top-0 z-40 backdrop-blur border-b shadow-sm" style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 88%, transparent)" }}>
-        <div className="max-w-7xl mx-auto px-4 h-[72px] flex items-center gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-[64px] sm:h-[72px] flex items-center gap-3 sm:gap-6">
           <Link href="/" className="flex items-center gap-3 shrink-0" aria-label="SmartToolz AI home">
-            <span className="w-11 h-11 rounded-2xl grid place-items-center text-white text-xl shadow-md" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>⚡</span>
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl grid place-items-center text-white text-xl shadow-md" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>⚡</span>
             <span className="leading-tight">
               <span className="block font-extrabold text-lg">SmartToolz <span style={{ color: "#7C3AED" }}>AI</span></span>
               <span className="hidden sm:block text-[11px] muted">Every Tool You Need. One Smart Platform.</span>
@@ -54,11 +54,11 @@ export default function Header() {
           <div className="ml-auto flex items-center gap-2">
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
-              <Link href="/dashboard" className="btn !py-2 shadow-md">👤 Dashboard</Link>
+              <Link href="/dashboard" className="btn !py-2 shadow-md">👤 <span className="hidden xs:inline">Dashboard</span></Link>
               <button onClick={signOut} className="btn-ghost !py-2 hidden sm:inline-flex">Logout</button>
             </> : <>
               <Link href="/login" className="btn-ghost !py-2 hidden sm:inline-flex">Login</Link>
-              <Link href="/signup" className="btn !py-2 shadow-md">Get Started Free</Link>
+              <Link href="/signup" className="btn !py-2 shadow-md"><span className="sm:hidden">Start Free</span><span className="hidden sm:inline">Get Started Free</span></Link>
             </>}
             <button onClick={() => setOpen(!open)} aria-label="Menu" className="btn-ghost !px-3 !py-2 lg:hidden">{open ? "✕" : "☰"}</button>
           </div>

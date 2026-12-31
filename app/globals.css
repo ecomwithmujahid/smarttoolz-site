@@ -9,3 +9,15 @@ body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: 
 .input { width:100%; padding:.7rem .9rem; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); }
 .muted { color: var(--muted); }
 @media print { header, footer, .no-print { display:none !important; } body { background:#fff; } }
+
+/* Mobile optimization */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video { max-width: 100%; height: auto; }
+@media (max-width: 640px) {
+  body { font-size: 15px; -webkit-text-size-adjust: 100%; }
+  .btn, .btn-ghost { padding: .6rem .9rem; font-size: .9rem; min-height: 44px; }
+  .input { padding: .75rem .85rem; font-size: 16px; } /* 16px stops iOS auto-zoom */
+  .card { border-radius: 14px; }
+  h1 { line-height: 1.15; }
+  table { font-size: .82rem; }
+}
