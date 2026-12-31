@@ -41,19 +41,19 @@ export default function Header() {
             <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl grid place-items-center text-white text-xl shadow-md" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>⚡</span>
             <span className="leading-tight">
               <span className="block font-extrabold text-lg">SmartToolz <span style={{ color: "#7C3AED" }}>AI</span></span>
-              <span className="hidden sm:block text-[11px] muted">Every Tool You Need. One Smart Platform.</span>
+              <span className="hidden xl:block text-[11px] muted whitespace-nowrap">Every Tool You Need. One Smart Platform.</span>
             </span>
           </Link>
-          <nav className="hidden lg:flex gap-1 text-sm font-medium ml-4" aria-label="Main">
+          <nav className="hidden lg:flex gap-0.5 xl:gap-1 text-[13px] xl:text-sm font-medium ml-2 whitespace-nowrap" aria-label="Main">
             {nav.map((n) => (
               <Link key={n.label} href={n.href}
-                className="px-3 py-2 rounded-lg transition hover:opacity-80"
+                className="px-2 xl:px-3 py-2 rounded-lg transition hover:opacity-80 whitespace-nowrap"
                 style={isActive(n.href) ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff" } : { color: "var(--muted)" }}>
                 <span className="mr-1">{n.icon}</span>{n.label}
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 shrink-0 whitespace-nowrap">
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
               <Link href="/dashboard" className="btn !py-2 shadow-md">👤 <span className="hidden xs:inline">Dashboard</span></Link>
