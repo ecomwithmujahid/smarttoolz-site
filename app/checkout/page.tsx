@@ -34,19 +34,19 @@ function Checkout() {
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!proof.screenshot) { setMsg("⚠️ Payment ka screenshot (SS) lagana hai."); return; }
-    setMsg("🤖 AI screenshot check kar raha hai…");
+    if (!proof.screenshot) { setMsg("⚠️ Please attach your payment screenshot."); return; }
+    setMsg("🤖 AI is checking your screenshot…");
     const r = await fetch("/api/payment-proof", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, uid: proof.uid, plan: planKey, amount: proof.amount, method: methods[selected]?.method || "jazzcash", screenshot: proof.screenshot }) });
     const d = await r.json().catch(() => ({}));
-    if (r.ok) { setDone(true); setMsg(""); } else setMsg("⚠️ " + (d.error || "Failed. Dobara try karo."));
+    if (r.ok) { setDone(true); setMsg(""); } else setMsg("⚠️ " + (d.error || "Failed. Please try again."));
   };
 
   if (done) return (
     <div className="max-w-xl mx-auto px-4 py-20 text-center">
       <div className="text-6xl mb-4">🎉</div>
-      <h1 className="text-3xl font-extrabold">Payment Proof Mil Gaya!</h1>
-      <p className="muted mt-3">AI ne screenshot check kar liya hai. Admin approval ke baad aap ka <b>{plan.name}</b> plan activate ho jaye ga. Aam tor par kuch ghanton mein ho jata hai.</p>
+      <h1 className="text-3xl font-extrabold">Payment Proof Received!</h1>
+      <p className="muted mt-3">AI has checked your screenshot. Your <b>{plan.name}</b> plan will activate after admin approval, usually within a few hours.</p>
       <Link href="/dashboard" className="btn mt-8 justify-center">Go to Dashboard</Link>
     </div>
   );
@@ -56,7 +56,7 @@ function Checkout() {
       <p className="text-sm muted mb-6"><Link href="/pricing" className="hover:underline">Pricing</Link> / <span className="font-semibold" style={{ color: "#7C3AED" }}>Checkout</span></p>
       <h1 className="text-3xl sm:text-4xl font-extrabold">💳 Pay Now — {plan.name} Plan</h1>
       <div className="flex flex-wrap gap-2 mt-5 text-sm font-semibold">
-        {["1. Payment bhejo", "2. Screenshot lagao", "3. Plan activate"].map((s, i) => (
+        {["1. Send payment", "2. Attach screenshot", "3. Plan activates"].map((s, i) => (
           <span key={s} className="px-3 py-1.5 rounded-full text-white" style={{ background: i === 0 ? "linear-gradient(135deg,#2563EB,#7C3AED)" : "#94A3B8" }}>{s}</span>
         ))}
       </div>
@@ -64,9 +64,9 @@ function Checkout() {
       <div className="grid lg:grid-cols-5 gap-6 mt-8 items-start">
         <div className="lg:col-span-3 space-y-6">
           <div className="card p-5 sm:p-6 shadow-sm">
-            <h2 className="font-extrabold text-lg mb-4">Step 1 — Payment Method Choose Karo</h2>
+            <h2 className="font-extrabold text-lg mb-4">Step 1 — Choose a Payment Method</h2>
             {methods.length === 0 ? (
-              <p className="muted text-sm">Payment accounts abhi setup ho rahe hain. Filhal WhatsApp par rabta karo: <a className="font-bold" style={{ color: "#7C3AED" }} href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer">+92 309 8404808</a></p>
+              <p className="muted text-sm">Payment accounts are being set up. For now, contact us on WhatsApp: <a className="font-bold" style={{ color: "#7C3AED" }} href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer">+92 309 8404808</a></p>
             ) : (
               <div className="space-y-3">
                 {methods.map((m: any, i: number) => (
@@ -87,21 +87,21 @@ function Checkout() {
           </div>
 
           <form onSubmit={submit} className="card p-5 sm:p-6 shadow-sm">
-            <h2 className="font-extrabold text-lg mb-1">Step 2 — UID aur Payment Screenshot Lagao</h2>
-            <p className="muted text-sm mb-4">Yahan apni UID / account email aur payment ka screenshot (SS) lagana hai. AI screenshot check kare ga, phir approval ke baad plan activate ho ga.</p>
+            <h2 className="font-extrabold text-lg mb-1">Step 2 — Add Your UID and Payment Screenshot</h2>
+            <p className="muted text-sm mb-4">Enter your UID / account email and attach your payment screenshot here. AI will check the screenshot, and your plan activates after approval.</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <input className="input" type="email" placeholder="Account email" value={email} onChange={e => setEmail(e.target.value)} required />
               <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
               <input className="input" type="number" placeholder="Amount paid (PKR)" value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
               <label className="input cursor-pointer text-sm muted flex items-center">
-                {proof.screenshot ? "✅ Screenshot lag gaya" : "📸 Gallery se payment SS lagao"}
+                {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot from gallery"}
                 <input type="file" accept="image/*" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
               </label>
             </div>
             {proof.screenshot && <img src={proof.screenshot} alt="Payment screenshot preview" className="mt-4 rounded-xl max-h-64 border" style={{ borderColor: "var(--border)" }} />}
             <button className="btn justify-center w-full mt-5 !py-3.5 text-base">✅ Submit Payment Proof</button>
             {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
-            <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Ya WhatsApp par screenshot bhejo</a>
+            <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Or send the screenshot on WhatsApp</a>
           </form>
         </div>
 
@@ -116,7 +116,7 @@ function Checkout() {
             <p className="flex justify-between"><span className="muted">Activation</span><b>After verification</b></p>
             <p className="flex justify-between"><span className="muted">Auto-renew</span><b>No</b></p>
           </div>
-          <p className="text-xs muted mt-4">🔒 Plan sirf verified payment ke baad activate hota hai. Koi hidden charges nahi.</p>
+          <p className="text-xs muted mt-4">🔒 Plans activate only after a verified payment. No hidden charges.</p>
         </aside>
       </div>
     </div>

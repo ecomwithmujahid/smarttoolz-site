@@ -34,8 +34,8 @@ export default function ImageTool({ mode }: { mode: "compress" | "convert" | "re
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) run(f); }}>
       <span className="text-4xl block mb-2">🖼️</span>
-      <span className="font-bold block">Image yahan drop karo ya click kar ke gallery se choose karo</span>
-      <span className="text-sm muted block mt-1">JPG, PNG, WebP — image device se bahar nahi jati</span>
+      <span className="font-bold block">Drop your image here, or click to choose from your gallery</span>
+      <span className="text-sm muted block mt-1">JPG, PNG, WebP — your image never leaves your device</span>
       <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && run(e.target.files[0])} />
     </label>
     {err && <p className="text-red-500 mt-3 text-sm">{err}</p>}

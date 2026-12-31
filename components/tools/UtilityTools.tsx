@@ -20,7 +20,7 @@ export function PasswordGenerator() {
     <button className="btn w-full justify-center !py-3" onClick={gen}>🔐 Generate Strong Password</button>
     {pwd && <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl p-4" style={{ background: "var(--bg)" }}>
       <code className="font-bold break-all flex-1">{pwd}</code><CopyBtn text={pwd} /></div>}
-    <p className="text-xs muted mt-3">Password tumhare browser mein banta hai, kahin save ya bheja nahi jata.</p>
+    <p className="text-xs muted mt-3">Your password is generated in your browser and is never saved or sent anywhere.</p>
   </div>;
 }
 
@@ -29,7 +29,7 @@ export function AgeCalculator() {
   const result = useMemo(() => {
     if (!dob) return null;
     const birth = new Date(dob), now = new Date();
-    if (birth > now) return "Date future ki hai, sahi date dalo.";
+    if (birth > now) return "That date is in the future — please enter a valid date.";
     let years = now.getFullYear() - birth.getFullYear();
     let months = now.getMonth() - birth.getMonth();
     let days = now.getDate() - birth.getDate();
@@ -42,14 +42,14 @@ export function AgeCalculator() {
     return { years, months, days, totalDays, toBirthday };
   }, [dob]);
   return <div className="card p-4 sm:p-6 shadow-sm">
-    <label className="text-sm font-bold">Apni date of birth select karo</label>
+    <label className="text-sm font-bold">Select your date of birth</label>
     <input type="date" className="input mt-2" value={dob} onChange={e => setDob(e.target.value)} />
     {result && typeof result === "object" && <div className="grid grid-cols-3 gap-3 mt-6 text-center">
-      {[["Saal", result.years], ["Mahine", result.months], ["Din", result.days]].map(([k, v]) => (
+      {[["Years", result.years], ["Months", result.months], ["Days", result.days]].map(([k, v]) => (
         <div key={k as string} className="rounded-2xl p-4" style={{ background: "var(--bg)" }}>
           <p className="text-3xl font-extrabold">{v}</p><p className="text-sm muted">{k}</p></div>
       ))}
-      <p className="col-span-3 text-sm muted">Total {result.totalDays.toLocaleString()} din · Agli birthday mein {result.toBirthday} din 🎂</p>
+      <p className="col-span-3 text-sm muted">Total {result.totalDays.toLocaleString()} days · {result.toBirthday} days until your next birthday 🎂</p>
     </div>}
     {typeof result === "string" && <p className="text-sm mt-4" style={{ color: "#DC2626" }}>{result}</p>}
   </div>;
@@ -64,8 +64,8 @@ export function CaseConverter() {
     ["Sentence case", text.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase())],
   ];
   return <div className="card p-4 sm:p-6 shadow-sm">
-    <label className="text-sm font-bold">Apna text likho</label>
-    <textarea className="input min-h-32 mt-2" value={text} onChange={e => setText(e.target.value)} placeholder="Yahan text likho…" />
+    <label className="text-sm font-bold">Write your text</label>
+    <textarea className="input min-h-32 mt-2" value={text} onChange={e => setText(e.target.value)} placeholder="Write your text here…" />
     {text && <div className="space-y-3 mt-5">{outs.map(([k, v]) => (
       <div key={k} className="rounded-xl p-4" style={{ background: "var(--bg)" }}>
         <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold">{k}</p><CopyBtn text={v} /></div>

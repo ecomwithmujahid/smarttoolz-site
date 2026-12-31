@@ -29,8 +29,8 @@ export default function Pricing() {
   };
   const submitProof = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!proof.screenshot) { setProofMsg("⚠️ Payment ka screenshot lagana hai."); return; }
-    setProofMsg("AI screenshot check kar raha hai…");
+    if (!proof.screenshot) { setProofMsg("⚠️ Please attach your payment screenshot."); return; }
+    setProofMsg("AI is checking your screenshot…");
     const r = await fetch("/api/payment-proof", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(proof) });
     const d = await r.json().catch(() => ({}));
     setProofMsg(r.ok ? "✅ " + d.message : "⚠️ " + (d.error || "Failed."));
@@ -64,7 +64,7 @@ export default function Pricing() {
     {methods.length > 0 ? (
       <div id="pay" className="card p-7 mt-10 text-left max-w-3xl mx-auto">
         <h2 className="font-extrabold text-xl mb-1">💳 Pay by JazzCash, Easypaisa or Bank</h2>
-        <p className="muted text-sm mb-5">Send your payment to any account below. Phir neeche WhatsApp button par apni UID / account email aur payment ka screenshot (SS) lagana hai. Verification ke baad aap ka plan activate ho jaye ga.</p>
+        <p className="muted text-sm mb-5">Send your payment to any account below, then submit your UID / account email and payment screenshot using the form or WhatsApp button below. Your plan activates after verification.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           {methods.map((m: any, i: number) => (
             <div key={i} className="rounded-2xl p-5" style={{ background: "var(--bg)" }}>
@@ -77,8 +77,8 @@ export default function Pricing() {
           ))}
         </div>
         <form onSubmit={submitProof} className="mt-7 pt-6 border-t" style={{ borderColor: "var(--border)" }}>
-          <h3 className="font-extrabold mb-1">🧾 Payment Proof Submit Karo</h3>
-          <p className="muted text-sm mb-4">Yahan apni UID / account email aur payment ka screenshot (SS) lagana hai. AI screenshot check kare ga, phir approval ke baad plan activate ho ga.</p>
+          <h3 className="font-extrabold mb-1">🧾 Submit Payment Proof</h3>
+          <p className="muted text-sm mb-4">Enter your UID / account email and attach your payment screenshot here. AI will check the screenshot, and your plan activates after approval.</p>
           <div className="grid sm:grid-cols-2 gap-3">
             <input className="input" type="email" placeholder="Account email" value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} required />
             <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
@@ -90,14 +90,14 @@ export default function Pricing() {
               <option value="jazzcash">📱 JazzCash</option><option value="easypaisa">📱 Easypaisa</option><option value="bank">🏦 Bank</option>
             </select>
             <label className="input cursor-pointer text-sm muted">
-              {proof.screenshot ? "✅ Screenshot lag gaya" : "📸 Payment screenshot (SS) lagao"}
+              {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot"}
               <input type="file" accept="image/*" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
             </label>
           </div>
           <button className="btn justify-center w-full mt-4">Submit Payment Proof</button>
           {proofMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg}</p>}
         </form>
-        <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Ya WhatsApp par screenshot bhejo</a>
+        <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Or send the screenshot on WhatsApp</a>
       </div>
     ) : (
       <p className="muted text-sm mt-8">Paid checkout opens after payment setup is completed and verified. Plans are never activated without a verified payment.</p>

@@ -39,7 +39,7 @@ export default function Admin() {
     e.preventDefault(); setPmMsg("Saving…");
     const r = await fetch("/api/admin/payment-methods", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pm) });
     const d = await r.json().catch(() => ({}));
-    setPmMsg(r.ok ? "✅ Payment method saved. Ab ye users ko Pricing page par nazar aaye ga." : "⚠️ " + (d.error || "Failed."));
+    setPmMsg(r.ok ? "✅ Payment method saved. It is now visible to users on the Pricing page." : "⚠️ " + (d.error || "Failed."));
     if (r.ok) { setPm({ method: "jazzcash", bank_name: "", account_title: "", account_title2: "", account_number: "", iban: "", instructions: "" } as any); loadMethods(); }
   };
   const deleteMethod = async (id: number) => {
@@ -180,9 +180,9 @@ export default function Admin() {
         {section === "payments" && <>
           <div className="card p-4 sm:p-6 max-w-2xl mb-6">
             <h2 className="font-bold text-lg mb-1">➕ Add Manual Payment</h2>
-            <p className="muted text-sm mb-4">JazzCash, Easypaisa ya bank transfer se payment aaye to yahan add karo — user ka plan foran activate ho jaye ga.</p>
+            <p className="muted text-sm mb-4">When a payment arrives via JazzCash, Easypaisa or bank transfer, add it here — the user's plan activates immediately.</p>
             <form onSubmit={addPayment} className="grid sm:grid-cols-2 gap-3">
-              <input className="input" type="email" placeholder="User email (jo signup mein use ki)" value={pay.email} onChange={e => setPay({ ...pay, email: e.target.value })} required />
+              <input className="input" type="email" placeholder="User email (used at signup)" value={pay.email} onChange={e => setPay({ ...pay, email: e.target.value })} required />
               <input className="input" type="number" min="1" placeholder="Amount (e.g. 1500)" value={pay.amount} onChange={e => setPay({ ...pay, amount: e.target.value })} required />
               <select className="input" value={pay.method} onChange={e => setPay({ ...pay, method: e.target.value })}>
                 <option value="jazzcash">📱 JazzCash</option>
@@ -205,7 +205,7 @@ export default function Admin() {
           </div>
           <div className="card p-4 sm:p-6 max-w-2xl mb-6">
             <h2 className="font-bold text-lg mb-1">🏦 My Payment Methods (Receiving Accounts)</h2>
-            <p className="muted text-sm mb-4">Apne JazzCash, Easypaisa ya bank account ki details add karo — ye users ko Pricing page par nazar aayen gi taake wo payment bhej saken.</p>
+            <p className="muted text-sm mb-4">Add your JazzCash, Easypaisa or bank account details — users will see them on the Pricing page so they can send payment.</p>
             <form onSubmit={addMethod} className="grid sm:grid-cols-2 gap-3">
               <select className="input" value={pm.method} onChange={e => setPm({ ...pm, method: e.target.value })}>
                 <option value="jazzcash">📱 JazzCash</option>
@@ -216,7 +216,7 @@ export default function Admin() {
               <input className="input" placeholder="Account title (name)" value={pm.account_title} onChange={e => setPm({ ...pm, account_title: e.target.value })} />
               <input className="input" placeholder="Account / mobile number" value={pm.account_number} onChange={e => setPm({ ...pm, account_number: e.target.value })} required />
               <input className="input sm:col-span-2" placeholder="IBAN (optional, e.g. PK36MEZN...)" value={pm.iban} onChange={e => setPm({ ...pm, iban: e.target.value })} />
-              <input className="input sm:col-span-2" placeholder="Instructions (e.g. Yahan apni UID aur payment SS lagana hai)" value={pm.instructions} onChange={e => setPm({ ...pm, instructions: e.target.value })} />
+              <input className="input sm:col-span-2" placeholder="Instructions (e.g. Attach your UID and payment screenshot here)" value={pm.instructions} onChange={e => setPm({ ...pm, instructions: e.target.value })} />
               <button className="btn justify-center sm:col-span-2">Save Payment Method</button>
             </form>
             {pmMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{pmMsg}</p>}
@@ -230,9 +230,9 @@ export default function Admin() {
           </div>
           <div className="card p-4 sm:p-6 max-w-3xl mb-6">
             <h2 className="font-bold text-lg mb-1">🧾 Payment Proofs (AI Checked)</h2>
-            <p className="muted text-sm mb-4">Users ke bheje hue UID + payment screenshots. AI ne screenshot parh kar verdict diya hai — final Approve tum karo ge, tab plan activate ho ga.</p>
+            <p className="muted text-sm mb-4">UIDs and payment screenshots submitted by users. AI has read each screenshot and given a verdict — the plan activates only after your final approval.</p>
             {proofMsg2 && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg2}</p>}
-            {proofs.length === 0 && <p className="muted text-sm">Abhi koi payment proof nahi aaya.</p>}
+            {proofs.length === 0 && <p className="muted text-sm">No payment proofs submitted yet.</p>}
             <div className="space-y-4">
               {proofs.map((pr: any) => <div key={pr.id} className="rounded-2xl p-4" style={{ background: "var(--bg)" }}>
                 <div className="flex flex-wrap gap-2 items-center text-sm">

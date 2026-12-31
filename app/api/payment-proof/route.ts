@@ -47,5 +47,5 @@ export async function POST(req: Request) {
     screenshot: b.screenshot, ai_verdict: verdict, ai_detail: detail, status: "pending",
   }) });
   if (!r.ok) return NextResponse.json({ error: "Could not submit. Please try again or WhatsApp us." }, { status: 500 });
-  return NextResponse.json({ ok: true, message: "Payment proof submitted. AI ne screenshot check kar liya hai, admin approval ke baad aap ka plan activate ho jaye ga." });
+  return NextResponse.json({ ok: true, message: "Payment proof submitted. AI has checked your screenshot — your plan will activate after admin approval." });
 }

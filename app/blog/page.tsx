@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Blog — SmartToolz AI", description
 export default function Blog() {
   return <div className="max-w-5xl mx-auto px-4 py-14">
     <h1 className="text-4xl font-extrabold">📰 Blog</h1>
-    <p className="muted mt-2 mb-10">Free tools use karne ki guides aur tips.</p>
+    <p className="muted mt-2 mb-10">Guides and tips for using our free tools.</p>
     <div className="grid sm:grid-cols-2 gap-5">
       {posts.map((p) => (
         <Link key={p.slug} href={`/blog/${p.slug}`} className="card p-6 block hover:shadow-xl hover:-translate-y-0.5 transition">

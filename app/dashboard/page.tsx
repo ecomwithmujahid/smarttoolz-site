@@ -53,14 +53,14 @@ export default function Dashboard() {
   const signOut = async () => { const sb = getSupabase(); if (sb) await sb.auth.signOut(); window.location.href = "/"; };
 
   if (!supabaseConfigured) return <div className="max-w-6xl mx-auto px-4 py-14"><SetupRequired what="Your dashboard" /></div>;
-  if (loading) return <div className="p-16 text-center muted">Dashboard load ho raha hai…</div>;
+  if (loading) return <div className="p-16 text-center muted">Loading your dashboard…</div>;
   if (!email) return (
     <div className="max-w-md mx-auto px-4 py-20 text-center">
       <div className="text-5xl mb-4">🔐</div>
-      <h1 className="text-2xl font-extrabold">Login Karo</h1>
-      <p className="muted mt-2 mb-6">Dashboard dekhne ke liye pehle login karo — credits, favorites aur history yahan mile gi.</p>
+      <h1 className="text-2xl font-extrabold">Please Log In</h1>
+      <p className="muted mt-2 mb-6">Log in to view your dashboard — your credits, favorites and history will appear here.</p>
       <Link href="/login" className="btn justify-center w-full">Login</Link>
-      <Link href="/signup" className="btn-ghost justify-center w-full mt-3">Account Banao — Free</Link>
+      <Link href="/signup" className="btn-ghost justify-center w-full mt-3">Create Account — Free</Link>
     </div>
   );
 
@@ -72,7 +72,7 @@ export default function Dashboard() {
     <div className="flex flex-wrap items-center gap-3 mb-8">
       <span className="w-14 h-14 rounded-2xl grid place-items-center text-2xl text-white font-extrabold" style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)" }}>{email[0].toUpperCase()}</span>
       <div className="min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-extrabold">Assalam-o-Alaikum 👋</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold">Welcome back 👋</h1>
         <p className="muted text-sm break-all">{email}</p>
       </div>
       
@@ -83,7 +83,7 @@ export default function Dashboard() {
         <p className="text-sm muted">💎 Current Plan</p>
         <p className="font-extrabold text-3xl mt-1 capitalize">{plan}</p>
         {sub?.current_period_end && <p className="text-xs muted mt-1">Valid till {new Date(sub.current_period_end).toLocaleDateString()}</p>}
-        {plan !== "business" && <Link href={`/checkout?plan=${plan === "free" ? "pro" : "business"}`} className="btn w-full justify-center mt-4 !py-2.5">⬆️ Upgrade Karo</Link>}
+        {plan !== "business" && <Link href={`/checkout?plan=${plan === "free" ? "pro" : "business"}`} className="btn w-full justify-center mt-4 !py-2.5">⬆️ Upgrade Now</Link>}
       </div>
       <div className="card p-6 shadow-sm">
         <p className="text-sm muted">🤖 AI Credits</p>
@@ -91,19 +91,19 @@ export default function Dashboard() {
         <div className="h-3 rounded-full mt-3 overflow-hidden" style={{ background: "var(--bg)" }}>
           <div className="h-full rounded-full transition-all" style={{ width: pct + "%", background: pct < 20 ? "#DC2626" : "linear-gradient(90deg,#2563EB,#7C3AED)" }} />
         </div>
-        <p className="text-xs muted mt-2">{pct}% bache hain{pct < 20 ? " — credits khatam honay walay hain!" : ""}</p>
+        <p className="text-xs muted mt-2">{pct}% remaining{pct < 20 ? " — your credits are running low!" : ""}</p>
       </div>
       <div className="card p-6 shadow-sm">
         <p className="text-sm muted">📊 Activity</p>
         <p className="font-extrabold text-3xl mt-1">{activity.length}</p>
         <p className="text-xs muted mt-1">recent tool uses · {favorites.length} favorites</p>
-        <Link href="/tools" className="btn-ghost w-full justify-center mt-4 !py-2.5">🧰 Tools Kholo</Link>
+        <Link href="/tools" className="btn-ghost w-full justify-center mt-4 !py-2.5">🧰 Open Tools</Link>
       </div>
     </div>
 
     <h2 className="text-xl font-extrabold mt-12 mb-4">⭐ Favorite Tools</h2>
     {favTools.length ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{favTools.map(t => <ToolCard key={t.slug} tool={t} />)}</div>
-      : <div className="card p-6 muted text-sm">Abhi koi favorite nahi. Neeche kisi tool par ⭐ dabao, wo yahan aa jaye ga.</div>}
+      : <div className="card p-6 muted text-sm">No favorites yet. Tap ⭐ on any tool below and it will appear here.</div>}
     <div className="flex flex-wrap gap-2 mt-4">
       {tools.slice(0, 12).map(t => (
         <button key={t.slug} onClick={() => toggleFav(t.slug)} className="px-3 py-1.5 rounded-full text-sm font-medium border transition"
@@ -124,7 +124,7 @@ export default function Dashboard() {
               <span className="font-medium text-sm">{t?.name || a.tool_slug}</span>
               <span className="ml-auto text-xs muted">{new Date(a.created_at).toLocaleDateString()}</span>
             </Link>;
-          }) : <p className="p-6 muted text-sm">Abhi koi activity nahi. Koi tool use karo, yahan nazar aaye ga.</p>}
+          }) : <p className="p-6 muted text-sm">No activity yet. Use any tool and it will show up here.</p>}
         </div>
       </div>
       <div>
@@ -135,7 +135,7 @@ export default function Dashboard() {
               <p className="text-sm font-bold">{toolBySlug(l.tool_slug)?.name || l.tool_slug} <span className="muted font-normal text-xs">· {new Date(l.created_at).toLocaleDateString()}</span></p>
               <p className="text-sm muted mt-1 line-clamp-3 whitespace-pre-wrap">{l.output}</p>
             </div>
-          )) : <div className="card p-6 muted text-sm">AI tools ke results yahan save hon ge.</div>}
+          )) : <div className="card p-6 muted text-sm">Your AI tool results will be saved here.</div>}
         </div>
       </div>
     </div>

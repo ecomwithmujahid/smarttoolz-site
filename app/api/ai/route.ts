@@ -19,19 +19,19 @@ export async function POST(req: Request) {
   let creditsLeft: number | null = null;
   const cost = tool.credits || 5;
   if (supaUrl && serviceKey) {
-    if (!token) return NextResponse.json({ error: "AI tools use karne ke liye pehle login karo. Signup par 200 free credits milte hain.", code: "login_required" }, { status: 401 });
+    if (!token) return NextResponse.json({ error: "Please log in to use AI tools. You get 200 free credits when you sign up.", code: "login_required" }, { status: 401 });
     const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
     const userRes = await fetch(`${supaUrl}/auth/v1/user`, { headers: { apikey: serviceKey, Authorization: `Bearer ${token}` } });
-    if (!userRes.ok) return NextResponse.json({ error: "Session expire ho gaya hai. Dobara login karo.", code: "login_required" }, { status: 401 });
+    if (!userRes.ok) return NextResponse.json({ error: "Your session has expired. Please log in again.", code: "login_required" }, { status: 401 });
     const user = await userRes.json().catch(() => ({}));
     userId = user.id;
     const profRes = await fetch(`${supaUrl}/rest/v1/profiles?id=eq.${userId}&select=ai_credits,plan,status`, { headers });
     const profiles = await profRes.json().catch(() => []);
     const profile = Array.isArray(profiles) ? profiles[0] : null;
-    if (!profile) return NextResponse.json({ error: "Profile nahi mila. Dobara login karo." }, { status: 404 });
-    if (profile.status !== "active") return NextResponse.json({ error: "Aap ka account suspended hai. Support se rabta karo." }, { status: 403 });
+    if (!profile) return NextResponse.json({ error: "Profile not found. Please log in again." }, { status: 404 });
+    if (profile.status !== "active") return NextResponse.json({ error: "Your account is suspended. Please contact support." }, { status: 403 });
     if (profile.ai_credits < cost)
-      return NextResponse.json({ error: `Credits khatam ho gaye hain (${profile.ai_credits} bache, is tool ke ${cost} chahiye). Pro plan lo aur 2,000 credits pao.`, code: "no_credits" }, { status: 402 });
+      return NextResponse.json({ error: `You are out of credits (${profile.ai_credits} left, this tool needs ${cost}). Get the Pro plan for 2,000 credits.`, code: "no_credits" }, { status: 402 });
     creditsLeft = profile.ai_credits - cost;
   }
 
@@ -50,11 +50,11 @@ export async function POST(req: Request) {
     }
     if (!r || !r.ok) {
       if (r) console.error("AI provider error", r.status, (await r.text().catch(() => "")).slice(0, 300));
-      return NextResponse.json({ error: "AI provider error. Credits nahi kate, dobara try karo." }, { status: 502 });
+      return NextResponse.json({ error: "AI provider error. No credits were deducted — please try again." }, { status: 502 });
     }
     const d = await r.json();
     const result = d.choices?.[0]?.message?.content;
-    if (!result) return NextResponse.json({ error: "AI ne khaali result diya. Credits nahi kate." }, { status: 502 });
+    if (!result) return NextResponse.json({ error: "AI returned an empty result. No credits were deducted." }, { status: 502 });
 
     // Deduct credits + save activity/library only after a real result.
     if (supaUrl && serviceKey && userId && creditsLeft !== null) {
@@ -65,6 +65,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ result, credits_left: creditsLeft, cost });
   } catch {
-    return NextResponse.json({ error: "Could not reach the AI provider. Credits nahi kate." }, { status: 502 });
+    return NextResponse.json({ error: "Could not reach the AI provider. No credits were deducted." }, { status: 502 });
   }
 }

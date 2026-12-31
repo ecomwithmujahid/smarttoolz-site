@@ -65,9 +65,9 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     </div>
     {body}
     <div className="grid sm:grid-cols-3 gap-4 mt-10 text-center">
-      {[["1️⃣", tool.kind === "ai" ? "Apna text likho" : "File select karo", tool.kind === "ai" ? "Upar box mein apna topic ya text dalo." : "Apni file choose karo, wo browser mein hi rehti hai."],
-        ["2️⃣", tool.kind === "ai" ? "Generate dabao" : "Settings set karo", tool.kind === "ai" ? "AI seconds mein result bana de ga." : "Quality, size ya format apni marzi se set karo."],
-        ["3️⃣", "Result use karo", "Copy ya download kar ke foran istemal karo."]].map(([icon, title, desc]) => (
+      {[["1️⃣", tool.kind === "ai" ? "Write your text" : "Select your file", tool.kind === "ai" ? "Enter your topic or text in the box above." : "Choose your file — it stays in your browser."],
+        ["2️⃣", tool.kind === "ai" ? "Click Generate" : "Adjust the settings", tool.kind === "ai" ? "AI creates your result in seconds." : "Set the quality, size or format as you like."],
+        ["3️⃣", "Use your result", "Copy or download it and use it right away."]].map(([icon, title, desc]) => (
         <div key={title} className="card p-5"><div className="text-2xl mb-2">{icon}</div><p className="font-bold text-sm">{title}</p><p className="muted text-sm mt-1">{desc}</p></div>
       ))}
     </div>

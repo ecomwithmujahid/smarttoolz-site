@@ -10,7 +10,7 @@ export default function AiTool({ tool }: { tool: Tool }) {
   const [code, setCode] = useState(""); const [creditsLeft, setCreditsLeft] = useState<number | null>(null);
   const run = async () => {
     setErr(""); setOut(""); setCode("");
-    if (!input.trim()) { setErr("Pehle kuch likho, phir Generate dabao."); return; }
+    if (!input.trim()) { setErr("Write something first, then click Generate."); return; }
     setLoading(true);
     try {
       const sb = getSupabase();
@@ -34,21 +34,21 @@ export default function AiTool({ tool }: { tool: Tool }) {
       <label className="text-sm font-bold">{tool.inputLabel}</label>
       <span className="text-xs muted">{input.length} characters</span>
     </div>
-    <textarea className="input min-h-40 mt-2" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Yahan likho…" />
+    <textarea className="input min-h-40 mt-2" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Write here…" />
     <div className="flex flex-wrap items-center gap-3 mt-4">
       <button className="btn flex-1 sm:flex-none justify-center" onClick={run} disabled={loading}>
-        {loading ? "⏳ AI kaam kar raha hai…" : `✨ Generate · ${tool.credits} credits`}
+        {loading ? "⏳ AI is working…" : `✨ Generate · ${tool.credits} credits`}
       </button>
       {input && <button className="btn-ghost" onClick={() => { setInput(""); setOut(""); setErr(""); }}>Clear</button>}
     </div>
     {err && <div className="mt-4 rounded-xl p-4 text-sm" style={{ background: "#FEF3C7", color: "#92400E" }}>⚠️ {err}
-      {code === "login_required" && <span className="flex gap-2 mt-3"><Link href="/login" className="btn !py-2">Login Karo</Link><Link href="/signup" className="btn-ghost !py-2">Free Account Banao</Link></span>}
-      {code === "no_credits" && <span className="flex gap-2 mt-3"><Link href="/checkout?plan=pro" className="btn !py-2">💎 Pro Plan Lo</Link><Link href="/pricing" className="btn-ghost !py-2">Pricing Dekho</Link></span>}
+      {code === "login_required" && <span className="flex gap-2 mt-3"><Link href="/login" className="btn !py-2">Log In</Link><Link href="/signup" className="btn-ghost !py-2">Create Free Account</Link></span>}
+      {code === "no_credits" && <span className="flex gap-2 mt-3"><Link href="/checkout?plan=pro" className="btn !py-2">💎 Get Pro Plan</Link><Link href="/pricing" className="btn-ghost !py-2">View Pricing</Link></span>}
     </div>}
-    {loading && <div className="mt-4 rounded-xl p-6 text-center muted text-sm animate-pulse" style={{ background: "var(--bg)" }}>🤖 AI result bana raha hai, kuch seconds ruko…</div>}
+    {loading && <div className="mt-4 rounded-xl p-6 text-center muted text-sm animate-pulse" style={{ background: "var(--bg)" }}>🤖 AI is creating your result, please wait a few seconds…</div>}
     {out && <div className="mt-5">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-bold">✅ Result{creditsLeft !== null && <span className="muted font-normal"> · {creditsLeft} credits bache</span>}</p>
+        <p className="text-sm font-bold">✅ Result{creditsLeft !== null && <span className="muted font-normal"> · {creditsLeft} credits left</span>}</p>
         <div className="flex gap-2">
           <button className="btn-ghost !py-1.5 !px-3 text-sm" onClick={copy}>{copied ? "✓ Copied" : "📋 Copy"}</button>
           <button className="btn-ghost !py-1.5 !px-3 text-sm" onClick={download}>⬇️ Download</button>
