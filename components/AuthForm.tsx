@@ -48,7 +48,6 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
       <div className="grid grid-cols-2 gap-3 mt-5">
         <button className="btn-ghost justify-center" onClick={() => oauth("google")}>Google</button>
-        <button className="btn-ghost justify-center" onClick={() => oauth("facebook")}>Facebook</button>
       </div>
       <p className="text-center text-sm muted mt-6">
         {mode === "signup" ? <>Already have an account? <Link href="/login" className="font-bold" style={{ color: "#2563EB" }}>Login</Link></>
