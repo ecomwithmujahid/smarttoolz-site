@@ -58,12 +58,12 @@ export default function Header() {
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
               <span className="relative">
-                <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md lg:!hidden" title="Dashboard">👤</Link>
+                <Link href="/profile" className="btn !py-2 !px-3 shadow-md lg:!hidden" title="Profile">👤</Link>
                 <button onClick={() => setProfileOpen(!profileOpen)} className="btn !py-2 !px-3 shadow-md hidden lg:inline-flex" title="Profile menu" aria-label="Profile menu">👤</button>
                 {profileOpen && <>
                   <span className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
                   <span className="absolute right-0 top-full mt-2 z-50 card p-2 grid gap-1 text-sm font-medium w-56 shadow-lg text-left">
-                    <Link href="/dashboard" onClick={() => setProfileOpen(false)} className="px-3 py-2.5 rounded-lg hover:opacity-80">👤 Dashboard</Link>
+                    <Link href="/profile" onClick={() => setProfileOpen(false)} className="px-3 py-2.5 rounded-lg hover:opacity-80">👤 Profile</Link>
                     <Link href="/funds" onClick={() => setProfileOpen(false)} className="px-3 py-2.5 rounded-lg hover:opacity-80">💰 Funds</Link>
                     <Link href="/transactions" onClick={() => setProfileOpen(false)} className="px-3 py-2.5 rounded-lg hover:opacity-80">🧾 Transaction History</Link>
                   </span>
@@ -85,7 +85,7 @@ export default function Header() {
                 <span className="mr-2">{n.icon}</span>{n.label}
               </Link>
             ))}
-            {userEmail ? <><Link href="/dashboard" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">👤 Dashboard</Link><Link href="/funds" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">💰 Funds</Link><Link href="/transactions" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">🧾 Transaction History</Link><button onClick={() => { setOpen(false); signOut(); }} className="px-3 py-2.5 rounded-lg text-left">🚪 Logout</button></> : <Link href="/login" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg md:hidden">🔑 Login</Link>}
+            {userEmail ? <><Link href="/profile" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">👤 Profile</Link><Link href="/funds" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">💰 Funds</Link><Link href="/transactions" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg">🧾 Transaction History</Link><button onClick={() => { setOpen(false); signOut(); }} className="px-3 py-2.5 rounded-lg text-left">🚪 Logout</button></> : <Link href="/login" onClick={() => setOpen(false)} className="px-3 py-2.5 rounded-lg md:hidden">🔑 Login</Link>}
           </nav>
         )}
       </header>
