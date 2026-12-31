@@ -30,5 +30,20 @@ export const posts: Post[] = [
     "Fill in your business details, client and items in the SmartToolz Invoice Generator, then print or save as PDF and send it on WhatsApp or email.",
     "Always include a due date and your payment details (JazzCash, Easypaisa or bank) so clients can pay without asking.",
   ]},
+  { slug: "strong-password-generator-guide", title: "How to Create a Strong Password (Free Generator)", desc: "Generate a strong, secure password in your browser and learn how to keep your accounts safe.", date: "2026-12-31", readMins: 3, toolSlug: "password-generator", body: [
+    "Weak or reused passwords are the number one reason accounts get hacked. A strong password is long, random and different for every account.",
+    "Use the SmartToolz Password Generator to create a 16-character random password instantly. It is generated in your browser and never sent anywhere.",
+    "Save it in a password manager, turn on two-factor authentication, and never reuse the same password on email and banking apps.",
+  ]},
+  { slug: "age-calculator-online", title: "Age Calculator: Find Your Exact Age in Seconds", desc: "Calculate your exact age in years, months and days, plus days until your next birthday.", date: "2026-12-31", readMins: 2, toolSlug: "age-calculator", body: [
+    "Need your exact age for a form, CNIC, job application or school admission? Counting years, months and days by hand is easy to get wrong.",
+    "Pick your date of birth in the SmartToolz Age Calculator and get your exact age instantly, along with total days lived and days left until your next birthday.",
+    "It works on mobile and desktop, free, with no sign-up.",
+  ]},
+  { slug: "percentage-calculator-for-students", title: "Percentage Calculator for Students and Marks", desc: "Calculate exam percentage, discount percentage and results instantly with a free online calculator.", date: "2026-12-31", readMins: 2, toolSlug: "percentage-calculator", body: [
+    "Percentage is used everywhere: exam marks, discounts, salary increases and business profit. The formula is simple — obtained divided by total, multiplied by 100.",
+    "Enter your number and total in the SmartToolz Percentage Calculator and get the exact percentage in one second. Perfect for matric, intermediate and university results.",
+    "Bookmark it for result day and share it with your class fellows.",
+  ]},
 ];
 export const postBySlug = (slug: string) => posts.find((p) => p.slug === slug);
