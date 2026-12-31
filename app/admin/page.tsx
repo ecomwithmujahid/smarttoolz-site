@@ -242,7 +242,12 @@ export default function Admin() {
                 </div>
                 <p className="text-sm mt-2">{pr.plan} plan · {pr.amount} PKR · {pr.method}</p>
                 <p className="text-sm muted mt-1">{pr.ai_detail}</p>
-                {pr.screenshot && <img src={pr.screenshot} alt="Payment screenshot" className="mt-3 rounded-xl max-h-72 border" style={{ borderColor: "var(--border)" }} />}
+                {pr.screenshot ? (
+                  <a href={pr.screenshot} target="_blank" rel="noopener noreferrer" className="block mt-3 w-fit" title="Click to open full screenshot">
+                    <img src={pr.screenshot} alt="Payment screenshot" className="rounded-xl max-h-80 border shadow-sm" style={{ borderColor: "var(--border)" }} />
+                    <span className="text-xs font-semibold mt-1 block" style={{ color: "#7C3AED" }}>🖼️ Screenshot — click to open full size</span>
+                  </a>
+                ) : <p className="text-sm muted mt-3">🖼️ No screenshot attached</p>}
                 {pr.status === "pending" && <div className="flex gap-2 mt-3">
                   <button onClick={() => actProof(pr.id, "approve")} className="btn !py-2">✅ Approve & Activate</button>
                   <button onClick={() => actProof(pr.id, "reject")} className="btn-ghost !py-2">❌ Reject</button>
