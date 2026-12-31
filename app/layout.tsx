@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Buddy from "@/components/Buddy";
 export const metadata: Metadata = {
   metadataBase: new URL("https://smarttoolz.site"),
   title: { default: "SmartToolz AI — Every Tool You Need. One Smart Platform.", template: "%s | SmartToolz AI" },
@@ -16,6 +17,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <Script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7535382415373963" crossOrigin="anonymous" strategy="afterInteractive" />
     <Script src="https://www.googletagmanager.com/gtag/js?id=G-DLR1K1NF69" strategy="afterInteractive" />
     <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DLR1K1NF69');`}</Script>
-    <Header /><main className="min-h-[70vh]">{children}</main><Footer />
+    <Header /><main className="min-h-[70vh]">{children}</main><Footer /><Buddy />
   </body></html>;
 }
