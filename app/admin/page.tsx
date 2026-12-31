@@ -241,6 +241,7 @@ export default function Admin() {
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.ai_verdict === "ai_looks_valid" ? "#2563EB" : "#64748B" }}>🤖 {pr.ai_verdict}</span>
                 </div>
                 <p className="text-sm mt-2">{pr.plan} plan · {pr.amount} PKR · {pr.method}</p>
+                <p className="text-sm mt-1"><span className="muted">Account name:</span> <b>{pr.account_name || (String(pr.ai_detail || "").match(/Account name:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b> · <span className="muted">TID:</span> <b>{pr.tid || (String(pr.ai_detail || "").match(/TID:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b></p>
                 <p className="text-sm muted mt-1">{pr.ai_detail}</p>
                 {pr.screenshot ? (
                   <a href={pr.screenshot} target="_blank" rel="noopener noreferrer" className="block mt-3 w-fit" title="Click to open full screenshot">

@@ -16,7 +16,7 @@ function Checkout() {
   const [methods, setMethods] = useState<any[]>([]);
   const [selected, setSelected] = useState(0);
   const [email, setEmail] = useState("");
-  const [proof, setProof] = useState({ uid: "", amount: "", screenshot: "" });
+  const [proof, setProof] = useState({ uid: "", accountName: "", tid: "", amount: "", screenshot: "" });
   const [msg, setMsg] = useState("");
   const [done, setDone] = useState(false);
 
@@ -34,10 +34,12 @@ function Checkout() {
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!proof.screenshot) { setMsg("⚠️ Please attach your payment screenshot."); return; }
+    if (!proof.accountName.trim()) { setMsg("⚠️ Please enter the account holder name you paid from."); return; }
+    if (!proof.tid.trim()) { setMsg("⚠️ Please enter the TID / Transaction ID."); return; }
+    if (!proof.screenshot) { setMsg("⚠️ Please attach your payment screenshot (JPG/PNG)."); return; }
     setMsg("🤖 AI is checking your screenshot…");
     const r = await fetch("/api/payment-proof", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, uid: proof.uid, plan: planKey, amount: proof.amount, method: methods[selected]?.method || "jazzcash", screenshot: proof.screenshot }) });
+      body: JSON.stringify({ email, uid: proof.uid, account_name: proof.accountName, tid: proof.tid, plan: planKey, amount: proof.amount, method: methods[selected]?.method || "jazzcash", screenshot: proof.screenshot }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) { setDone(true); setMsg(""); } else setMsg("⚠️ " + (d.error || "Failed. Please try again."));
   };
@@ -46,7 +48,8 @@ function Checkout() {
     <div className="max-w-xl mx-auto px-4 py-20 text-center">
       <div className="text-6xl mb-4">🎉</div>
       <h1 className="text-3xl font-extrabold">Payment Proof Received!</h1>
-      <p className="muted mt-3">AI has checked your screenshot. Your <b>{plan.name}</b> plan will activate after admin approval, usually within a few hours.</p>
+      <p className="muted mt-3">Payment submitted successfully. The admin will check and approve it <b>within 30 minutes</b>. Your <b>{plan.name}</b> plan will stay inactive until approval — as soon as the admin approves, your plan activates immediately.</p>
+      <p className="muted mt-2 text-sm">Track it in <Link href="/transactions" className="font-bold" style={{ color: "#7C3AED" }}>Transaction History</Link> — it stays <b>Pending</b> until approved.</p>
       <Link href="/dashboard" className="btn mt-8 justify-center">Go to Dashboard</Link>
     </div>
   );
@@ -56,7 +59,7 @@ function Checkout() {
       <p className="text-sm muted mb-6"><Link href="/pricing" className="hover:underline">Pricing</Link> / <span className="font-semibold" style={{ color: "#7C3AED" }}>Checkout</span></p>
       <h1 className="text-3xl sm:text-4xl font-extrabold">💳 Pay Now — {plan.name} Plan</h1>
       <div className="flex flex-wrap gap-2 mt-5 text-sm font-semibold">
-        {["1. Send payment", "2. Attach screenshot", "3. Plan activates"].map((s, i) => (
+        {["1. Send payment", "2. Submit proof", "3. Admin approves (30 min)", "4. Plan activates"].map((s, i) => (
           <span key={s} className="px-3 py-1.5 rounded-full text-white" style={{ background: i === 0 ? "linear-gradient(135deg,#2563EB,#7C3AED)" : "#94A3B8" }}>{s}</span>
         ))}
       </div>
@@ -87,19 +90,21 @@ function Checkout() {
           </div>
 
           <form onSubmit={submit} className="card p-5 sm:p-6 shadow-sm">
-            <h2 className="font-extrabold text-lg mb-1">Step 2 — Add Your UID and Payment Screenshot</h2>
-            <p className="muted text-sm mb-4">Enter your UID / account email and attach your payment screenshot here. AI will check the screenshot, and your plan activates after approval.</p>
+            <h2 className="font-extrabold text-lg mb-1">Step 2 — Submit Your Payment Details</h2>
+            <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval.</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <input className="input" type="email" placeholder="Account email" value={email} onChange={e => setEmail(e.target.value)} required />
               <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+              <input className="input" placeholder="Account holder name (paid from)" value={proof.accountName} onChange={e => setProof({ ...proof, accountName: e.target.value })} required />
+              <input className="input" placeholder="TID / Transaction ID" value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
               <input className="input" type="number" placeholder="Amount paid (PKR)" value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
               <label className="input cursor-pointer text-sm muted flex items-center">
-                {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot from gallery"}
-                <input type="file" accept="image/*" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
+                {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot (JPG/PNG)"}
+                <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
               </label>
             </div>
             {proof.screenshot && <img src={proof.screenshot} alt="Payment screenshot preview" className="mt-4 rounded-xl max-h-64 border" style={{ borderColor: "var(--border)" }} />}
-            <button className="btn justify-center w-full mt-5 !py-3.5 text-base">✅ Submit Payment Proof</button>
+            <button className="btn justify-center w-full mt-5 !py-3.5 text-base">Submit</button>
             {msg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{msg}</p>}
             <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Or send the screenshot on WhatsApp</a>
           </form>
@@ -113,7 +118,7 @@ function Checkout() {
           <ul className="mt-4 space-y-2 text-sm muted">{plan.features.map(f => <li key={f}>✓ {f}</li>)}</ul>
           <div className="border-t mt-5 pt-4 text-sm space-y-1" style={{ borderColor: "var(--border)" }}>
             <p className="flex justify-between"><span className="muted">Duration</span><b>30 days</b></p>
-            <p className="flex justify-between"><span className="muted">Activation</span><b>After verification</b></p>
+            <p className="flex justify-between"><span className="muted">Activation</span><b>Within 30 min of approval</b></p>
             <p className="flex justify-between"><span className="muted">Auto-renew</span><b>No</b></p>
           </div>
           <p className="text-xs muted mt-4">🔒 Plans activate only after a verified payment. No hidden charges.</p>

@@ -5,7 +5,10 @@ export async function POST(req: Request) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return NextResponse.json({ error: "Payment system is not configured yet." }, { status: 503 });
   const b = await req.json().catch(() => ({}));
-  if (!b.email || !b.screenshot) return NextResponse.json({ error: "Email/UID and payment screenshot are required." }, { status: 400 });
+  if (!b.email || !b.screenshot) return NextResponse.json({ error: "Account email and payment screenshot are required." }, { status: 400 });
+  if (!b.account_name || !String(b.account_name).trim()) return NextResponse.json({ error: "Please enter the account holder name you paid from." }, { status: 400 });
+  if (!b.tid || !String(b.tid).trim()) return NextResponse.json({ error: "Please enter the TID / Transaction ID." }, { status: 400 });
+  if (!/^data:image\/(jpeg|jpg|png);/.test(String(b.screenshot))) return NextResponse.json({ error: "Screenshot must be a JPG or PNG image." }, { status: 400 });
   if (String(b.screenshot).length > 3_000_000) return NextResponse.json({ error: "Screenshot is too large. Please upload a smaller image." }, { status: 400 });
 
   // AI check of the screenshot (Gemini vision) — advisory only, admin gives final approval.
@@ -41,11 +44,20 @@ export async function POST(req: Request) {
   }
 
   const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation" };
-  const r = await fetch(`${url}/rest/v1/payment_proofs`, { method: "POST", headers, body: JSON.stringify({
+  const accountName = String(b.account_name).trim();
+  const tid = String(b.tid).trim();
+  const base = {
     email: String(b.email).toLowerCase(), uid: b.uid || null, plan: b.plan || "pro",
     amount: b.amount ? Number(b.amount) : null, method: b.method || null,
-    screenshot: b.screenshot, ai_verdict: verdict, ai_detail: detail, status: "pending",
-  }) });
+    screenshot: b.screenshot, ai_verdict: verdict, status: "pending",
+  };
+  // Prefer dedicated columns; if they don't exist yet, keep the values in ai_detail.
+  let r = await fetch(`${url}/rest/v1/payment_proofs`, { method: "POST", headers,
+    body: JSON.stringify({ ...base, account_name: accountName, tid, ai_detail: detail }) });
+  if (!r.ok) {
+    r = await fetch(`${url}/rest/v1/payment_proofs`, { method: "POST", headers,
+      body: JSON.stringify({ ...base, ai_detail: `Account name: ${accountName} · TID: ${tid} · ${detail}` }) });
+  }
   if (!r.ok) return NextResponse.json({ error: "Could not submit. Please try again or WhatsApp us." }, { status: 500 });
-  return NextResponse.json({ ok: true, message: "Payment proof submitted. AI has checked your screenshot — your plan will activate after admin approval." });
+  return NextResponse.json({ ok: true, message: "Payment submitted successfully. The admin will check and approve it within 30 minutes. Your plan will stay inactive until approval — as soon as the admin approves, your plan activates immediately. You can track it in Transaction History (status: Pending)." });
 }

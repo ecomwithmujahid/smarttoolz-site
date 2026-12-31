@@ -19,7 +19,7 @@ export default function Pricing() {
     });
   }, []);
   const [methods, setMethods] = useState<any[]>([]);
-  const [proof, setProof] = useState({ email: "", uid: "", plan: "pro", amount: "", method: "jazzcash", screenshot: "" });
+  const [proof, setProof] = useState({ email: "", uid: "", account_name: "", tid: "", plan: "pro", amount: "", method: "jazzcash", screenshot: "" });
   const [proofMsg, setProofMsg] = useState("");
   const onShot = (f: File | undefined) => {
     if (!f) return;
@@ -29,7 +29,9 @@ export default function Pricing() {
   };
   const submitProof = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!proof.screenshot) { setProofMsg("⚠️ Please attach your payment screenshot."); return; }
+    if (!proof.account_name.trim()) { setProofMsg("⚠️ Please enter the account holder name you paid from."); return; }
+    if (!proof.tid.trim()) { setProofMsg("⚠️ Please enter the TID / Transaction ID."); return; }
+    if (!proof.screenshot) { setProofMsg("⚠️ Please attach your payment screenshot (JPG/PNG)."); return; }
     setProofMsg("AI is checking your screenshot…");
     const r = await fetch("/api/payment-proof", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(proof) });
     const d = await r.json().catch(() => ({}));
@@ -78,10 +80,12 @@ export default function Pricing() {
         </div>
         <form onSubmit={submitProof} className="mt-7 pt-6 border-t" style={{ borderColor: "var(--border)" }}>
           <h3 className="font-extrabold mb-1">🧾 Submit Payment Proof</h3>
-          <p className="muted text-sm mb-4">Enter your UID / account email and attach your payment screenshot here. AI will check the screenshot, and your plan activates after approval.</p>
+          <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval, and stays Pending in Transaction History until then.</p>
           <div className="grid sm:grid-cols-2 gap-3">
             <input className="input" type="email" placeholder="Account email" value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} required />
             <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+            <input className="input" placeholder="Account holder name (paid from)" value={proof.account_name} onChange={e => setProof({ ...proof, account_name: e.target.value })} required />
+            <input className="input" placeholder="TID / Transaction ID" value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
             <select className="input" value={proof.plan} onChange={e => setProof({ ...proof, plan: e.target.value })}>
               <option value="pro">💎 Pro Plan</option><option value="business">🏢 Business Plan</option>
             </select>
@@ -90,11 +94,12 @@ export default function Pricing() {
               <option value="jazzcash">📱 JazzCash</option><option value="easypaisa">📱 Easypaisa</option><option value="bank">🏦 Bank</option>
             </select>
             <label className="input cursor-pointer text-sm muted">
-              {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot"}
-              <input type="file" accept="image/*" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
+              {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot (JPG/PNG)"}
+              <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
+              {proof.screenshot && <img src={proof.screenshot} alt="Payment screenshot preview" className="mt-3 rounded-xl max-h-48 border block" style={{ borderColor: "var(--border)" }} />}
             </label>
           </div>
-          <button className="btn justify-center w-full mt-4">Submit Payment Proof</button>
+          <button className="btn justify-center w-full mt-4">Submit</button>
           {proofMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg}</p>}
         </form>
         <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Or send the screenshot on WhatsApp</a>
