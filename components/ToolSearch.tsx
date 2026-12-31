@@ -1,10 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { tools, categories } from "@/lib/tools";
 import ToolCard from "./ToolCard";
 export default function ToolSearch({ initialCat = "All", limit }: { initialCat?: string; limit?: number }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(initialCat);
+  useEffect(() => { setCat(initialCat); }, [initialCat]);
   const results = useMemo(() => {
     let r = tools.filter((t) => (cat === "All" || t.category === cat) && (t.name + t.desc).toLowerCase().includes(q.toLowerCase()));
     return limit ? r.slice(0, limit) : r;
