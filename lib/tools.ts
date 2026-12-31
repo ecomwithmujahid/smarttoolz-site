@@ -23,6 +23,11 @@ export const tools: Tool[] = [
   ai("video-script", "Video Script", "Short-form video script with a strong hook.", "🎬", 10, "Write a short-form video script with a strong hook, main points and a call to action for the following topic.", "Video topic"),
   ai("product-description", "Product Description", "Selling product descriptions for your store.", "🛍️", 5, "Write a persuasive product description for the following product.", "Product details"),
   ai("cover-letter", "Cover Letter", "A tailored cover letter for your job application.", "💼", 5, "Write a professional cover letter based on the following details.", "Job and your experience"),
+  { slug: "password-generator", name: "Password Generator", desc: "Generate strong, secure passwords instantly in your browser.", category: "Utility", icon: "🔐", kind: "client" },
+  { slug: "age-calculator", name: "Age Calculator", desc: "Calculate your exact age in years, months and days from your date of birth.", category: "Utility", icon: "🎂", kind: "client" },
+  { slug: "case-converter", name: "Case Converter", desc: "Convert text to UPPERCASE, lowercase, Title Case and Sentence case.", category: "Text Tools", icon: "🔤", kind: "client" },
+  { slug: "unit-converter", name: "Unit Converter", desc: "Convert length, weight and temperature units instantly.", category: "Utility", icon: "📏", kind: "client" },
+  { slug: "percentage-calculator", name: "Percentage Calculator", desc: "Calculate percentages for marks, discounts and results in seconds.", category: "Utility", icon: "％", kind: "client" },
   ai("business-name-generator", "Business Name Generator", "Brandable business name ideas.", "💡", 5, "Generate 15 brandable business name ideas with a one-line reason for each, based on the following brief.", "Your business idea"),
 ];
 export const categories = [...new Set(tools.map((t) => t.category))];

@@ -7,6 +7,7 @@ import ImageTool from "@/components/tools/ImageTool";
 import PdfTool from "@/components/tools/PdfTool";
 import InvoiceTool from "@/components/tools/InvoiceTool";
 import AiTool from "@/components/tools/AiTool";
+import { PasswordGenerator, AgeCalculator, CaseConverter, UnitConverter, PercentageCalculator } from "@/components/tools/UtilityTools";
 import ToolCard from "@/components/ToolCard";
 import Link from "next/link";
 export function generateStaticParams() { return tools.map((t) => ({ slug: t.slug })); }
@@ -33,6 +34,11 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     tool.slug === "pdf-merger" ? <PdfTool mode="merge" /> :
     tool.slug === "pdf-splitter" ? <PdfTool mode="split" /> :
     tool.slug === "invoice-generator" ? <InvoiceTool /> :
+    tool.slug === "password-generator" ? <PasswordGenerator /> :
+    tool.slug === "age-calculator" ? <AgeCalculator /> :
+    tool.slug === "case-converter" ? <CaseConverter /> :
+    tool.slug === "unit-converter" ? <UnitConverter /> :
+    tool.slug === "percentage-calculator" ? <PercentageCalculator /> :
     <AiTool tool={tool} />;
   const jsonLd = {
     "@context": "https://schema.org", "@type": "WebApplication",

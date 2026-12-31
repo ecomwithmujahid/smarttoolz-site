@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import ToolSearch from "@/components/ToolSearch";
-export const metadata: Metadata = { title: "All Tools", description: "Browse all 22 SmartToolz AI tools: AI, PDF, image, text and business tools." };
+export const metadata: Metadata = { title: "All Tools", description: "Browse all 27 SmartToolz AI tools: AI, PDF, image, text and business tools." };
 export default async function ToolsPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
   const { cat } = await searchParams;
   return <div className="max-w-7xl mx-auto px-4 py-14">
