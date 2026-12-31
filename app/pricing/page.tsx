@@ -55,9 +55,9 @@ export default function Pricing() {
           {p.monthly === 0 ? (
             <Link href={userEmail ? "/dashboard" : "/signup"} className="btn-ghost w-full justify-center mt-6">{userEmail ? "Go to Dashboard" : "Start free"}</Link>
           ) : userEmail ? (
-            <a href="#pay" onClick={() => setProof(prev => ({ ...prev, plan: p.name.toLowerCase() }))} className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>Choose {p.name} — Pay Below ↓</a>
+            <Link href={`/checkout?plan=${p.name.toLowerCase()}`} className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>💳 Pay Now — {p.name}</Link>
           ) : (
-            <Link href="/signup" className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>Choose {p.name}</Link>
+            <Link href={`/checkout?plan=${p.name.toLowerCase()}`} className={p.popular ? "btn w-full justify-center mt-6" : "btn-ghost w-full justify-center mt-6"}>💳 Pay Now — {p.name}</Link>
           )}
         </div>); })}
     </div>
