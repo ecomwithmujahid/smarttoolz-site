@@ -8,7 +8,15 @@ const faqs = [
   ["Do I need an account?", "Free browser tools work without an account. An account saves your favorites, activity and AI credits."],
 ];
 export default function Home() {
+  const jsonLd = [
+    { "@context": "https://schema.org", "@type": "Organization", name: "SmartToolz AI", url: "https://smarttoolz.site",
+      slogan: "Every Tool You Need. One Smart Platform.",
+      parentOrganization: { "@type": "Organization", name: "ECOM WITH MUJAHID", url: "https://ecomwithmujahid.info" } },
+    { "@context": "https://schema.org", "@type": "FAQPage",
+      mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ];
   return <div>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <section className="text-center px-4 pt-20 pb-14" style={{ background: "linear-gradient(180deg, color-mix(in srgb,#2563EB 10%, transparent), transparent)" }}>
       <p className="font-semibold text-sm tracking-wide" style={{ color: "#7C3AED" }}>EVERY TOOL YOU NEED. ONE SMART PLATFORM.</p>
       <h1 className="text-4xl md:text-6xl font-extrabold mt-3">All Your Daily Tools,<br />Powered by <span style={{ background: "linear-gradient(135deg,#2563EB,#7C3AED)", WebkitBackgroundClip: "text", color: "transparent" }}>AI</span></h1>

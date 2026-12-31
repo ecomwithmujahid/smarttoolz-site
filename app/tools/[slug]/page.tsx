@@ -12,7 +12,14 @@ import Link from "next/link";
 export function generateStaticParams() { return tools.map((t) => ({ slug: t.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const tool = toolBySlug((await params).slug);
-  return tool ? { title: tool.name, description: tool.desc } : {};
+  if (!tool) return {};
+  const title = `${tool.name} Online Free`;
+  return {
+    title, description: `${tool.desc} Free online ${tool.name.toLowerCase()} by SmartToolz AI — fast, private, no installation.`,
+    alternates: { canonical: `https://smarttoolz.site/tools/${tool.slug}` },
+    openGraph: { title, description: tool.desc, url: `https://smarttoolz.site/tools/${tool.slug}`, type: "website" },
+    keywords: [tool.name.toLowerCase(), `${tool.name.toLowerCase()} online`, `free ${tool.name.toLowerCase()}`, tool.category.toLowerCase(), "smarttoolz"],
+  };
 }
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const tool = toolBySlug((await params).slug);
@@ -27,8 +34,16 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     tool.slug === "pdf-splitter" ? <PdfTool mode="split" /> :
     tool.slug === "invoice-generator" ? <InvoiceTool /> :
     <AiTool tool={tool} />;
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "WebApplication",
+    name: tool.name, description: tool.desc, url: `https://smarttoolz.site/tools/${tool.slug}`,
+    applicationCategory: "UtilitiesApplication", operatingSystem: "Any",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    provider: { "@type": "Organization", name: "SmartToolz AI", url: "https://smarttoolz.site" },
+  };
   const related = tools.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 3);
   return <div className="max-w-4xl mx-auto px-4 py-10 sm:py-14">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <p className="text-sm muted mb-6"><Link href="/" className="hover:underline">Home</Link> / <Link href="/tools" className="hover:underline">Tools</Link> / <span style={{ color: "#7C3AED" }} className="font-semibold">{tool.name}</span></p>
     <div className="text-center mb-8">
       <span className="inline-grid place-items-center w-20 h-20 rounded-3xl text-4xl shadow-md mb-4" style={{ background: "linear-gradient(135deg,#EFF6FF,#F5F3FF)" }}>{tool.icon}</span>

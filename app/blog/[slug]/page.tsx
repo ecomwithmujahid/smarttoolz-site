@@ -13,7 +13,12 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
   if (!post) notFound();
   const tool = toolBySlug(post.toolSlug);
   const others = posts.filter((p) => p.slug !== post.slug).slice(0, 3);
+  const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline: post.title, description: post.desc,
+    datePublished: post.date, author: { "@type": "Organization", name: "SmartToolz AI" },
+    publisher: { "@type": "Organization", name: "SmartToolz AI", url: "https://smarttoolz.site" },
+    mainEntityOfPage: `https://smarttoolz.site/blog/${post.slug}` };
   return <div className="max-w-3xl mx-auto px-4 py-12">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     <p className="text-sm muted mb-6"><Link href="/" className="hover:underline">Home</Link> / <Link href="/blog" className="hover:underline">Blog</Link> / <span className="font-semibold" style={{ color: "#7C3AED" }}>Guide</span></p>
     <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{post.title}</h1>
     <p className="muted text-sm mt-3">{new Date(post.date).toLocaleDateString()} · {post.readMins} min read · SmartToolz AI</p>
