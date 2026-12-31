@@ -82,14 +82,14 @@ export default function Pricing() {
           <h3 className="font-extrabold mb-1">🧾 Submit Payment Proof</h3>
           <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval, and stays Pending in Transaction History until then.</p>
           <div className="grid sm:grid-cols-2 gap-3">
-            <input className="input" type="email" placeholder="Account email" value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} required />
-            <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
-            <input className="input" placeholder="Account holder name (paid from)" value={proof.account_name} onChange={e => setProof({ ...proof, account_name: e.target.value })} required />
-            <input className="input" placeholder="TID / Transaction ID" value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
+            <input className="input" type="email" placeholder="Account email" required value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} required />
+            <input className="input" placeholder="UID" required value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+            <input className="input" placeholder="Account holder name (paid from)" required value={proof.account_name} onChange={e => setProof({ ...proof, account_name: e.target.value })} required />
+            <input className="input" placeholder="TID / Transaction ID" required value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
             <select className="input" value={proof.plan} onChange={e => setProof({ ...proof, plan: e.target.value })}>
               <option value="pro">💎 Pro Plan</option><option value="business">🏢 Business Plan</option>
             </select>
-            <input className="input" type="number" placeholder="Amount paid (PKR)" value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
+            <input className="input" type="number" placeholder="Amount paid (PKR)" required value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
             <select className="input" value={proof.method} onChange={e => setProof({ ...proof, method: e.target.value })}>
               <option value="jazzcash">📱 JazzCash</option><option value="easypaisa">📱 Easypaisa</option><option value="bank">🏦 Bank</option>
             </select>

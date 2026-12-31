@@ -6,6 +6,8 @@ export async function POST(req: Request) {
   if (!url || !key) return NextResponse.json({ error: "Payment system is not configured yet." }, { status: 503 });
   const b = await req.json().catch(() => ({}));
   if (!b.email || !b.screenshot) return NextResponse.json({ error: "Account email and payment screenshot are required." }, { status: 400 });
+  if (!b.uid || !String(b.uid).trim()) return NextResponse.json({ error: "Please enter your UID." }, { status: 400 });
+  if (!b.amount || Number(b.amount) <= 0) return NextResponse.json({ error: "Please enter the amount paid." }, { status: 400 });
   if (!b.account_name || !String(b.account_name).trim()) return NextResponse.json({ error: "Please enter the account holder name you paid from." }, { status: 400 });
   if (!b.tid || !String(b.tid).trim()) return NextResponse.json({ error: "Please enter the TID / Transaction ID." }, { status: 400 });
   if (!/^data:image\/(jpeg|jpg|png);/.test(String(b.screenshot))) return NextResponse.json({ error: "Screenshot must be a JPG or PNG image." }, { status: 400 });

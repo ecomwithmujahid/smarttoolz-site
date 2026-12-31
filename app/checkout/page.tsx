@@ -93,11 +93,11 @@ function Checkout() {
             <h2 className="font-extrabold text-lg mb-1">Step 2 — Submit Your Payment Details</h2>
             <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval.</p>
             <div className="grid sm:grid-cols-2 gap-3">
-              <input className="input" type="email" placeholder="Account email" value={email} onChange={e => setEmail(e.target.value)} required />
-              <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
-              <input className="input" placeholder="Account holder name (paid from)" value={proof.accountName} onChange={e => setProof({ ...proof, accountName: e.target.value })} required />
-              <input className="input" placeholder="TID / Transaction ID" value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
-              <input className="input" type="number" placeholder="Amount paid (PKR)" value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
+              <input className="input" type="email" placeholder="Account email" required value={email} onChange={e => setEmail(e.target.value)} required />
+              <input className="input" placeholder="UID" required value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+              <input className="input" placeholder="Account holder name (paid from)" required value={proof.accountName} onChange={e => setProof({ ...proof, accountName: e.target.value })} required />
+              <input className="input" placeholder="TID / Transaction ID" required value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} required />
+              <input className="input" type="number" placeholder="Amount paid (PKR)" required value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
               <label className="input cursor-pointer text-sm muted flex items-center">
                 {proof.screenshot ? "✅ Screenshot attached" : "📸 Attach payment screenshot (JPG/PNG)"}
                 <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
