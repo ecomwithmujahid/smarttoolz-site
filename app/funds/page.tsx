@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMyTransactions, TransactionList, LoginRequired } from "@/components/MyTransactions";
+import { UidLine } from "@/components/UserUid";
 
 const PLAN_LABEL: Record<string, string> = { free: "Free", pro: "Pro", business: "Business" };
 
@@ -13,6 +14,7 @@ export default function FundsPage() {
     <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
       <h1 className="text-3xl font-extrabold">💰 Funds</h1>
       <p className="muted mt-2">{email}</p>
+      <UidLine />
       {error && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>⚠️ {error}</p>}
       <div className="grid sm:grid-cols-3 gap-4 mt-6">
         <div className="card p-5">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import SetupRequired from "@/components/SetupRequired";
 import { strongPassword } from "@/components/AuthForm";
+import { UidCard } from "@/components/UserUid";
 
 const PLAN_MAX: Record<string, number> = { free: 200, pro: 2000, business: 10000 };
 
@@ -73,7 +74,9 @@ export default function Profile() {
       </div>
     </div>
 
-    <div className="grid gap-4 sm:grid-cols-2">
+    <UidCard />
+
+    <div className="grid gap-4 sm:grid-cols-2 mt-4">
       <div className="card p-6 shadow-sm">
         <p className="text-sm muted">💎 Current Plan</p>
         <p className="font-extrabold text-3xl mt-1 capitalize">{plan}</p>

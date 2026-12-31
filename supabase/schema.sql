@@ -2,6 +2,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
+  uid text unique check (uid is null or uid ~ '^[0-9]{6}$'), -- unique 6-digit user UID
   plan text not null default 'free' check (plan in ('free','pro','business')),
   ai_credits int not null default 200,
   status text not null default 'active' check (status in ('active','suspended','blocked')),
@@ -67,13 +68,32 @@ create policy "own subscriptions" on public.subscriptions for select using (auth
 create policy "own payments" on public.payments for select using (auth.uid() = user_id);
 -- audit_logs: no public policies (service role only)
 
--- Auto-create profile with 200 free credits on signup
+-- Auto-create profile with 200 free credits + a unique 6-digit UID on signup.
+-- (Existing databases: run supabase/user-uid.sql instead — it adds the uid
+-- column, backfills existing users, and installs this same trigger.)
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  candidate text;
+  attempt int := 0;
 begin
-  insert into public.profiles (id, email) values (new.id, new.email)
-  on conflict (id) do nothing;
-  return new;
+  loop
+    attempt := attempt + 1;
+    candidate := (100000 + floor(random() * 900000))::int::text;
+    begin
+      insert into public.profiles (id, email, uid)
+      values (new.id, new.email, candidate)
+      on conflict (id) do nothing;
+      return new;
+    exception when unique_violation then
+      if attempt >= 50 then
+        insert into public.profiles (id, email)
+        values (new.id, new.email)
+        on conflict (id) do nothing;
+        return new;
+      end if;
+    end;
+  end loop;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users

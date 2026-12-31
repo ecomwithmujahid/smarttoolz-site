@@ -5,6 +5,7 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { tools, toolBySlug } from "@/lib/tools";
 import ToolCard from "@/components/ToolCard";
 import SetupRequired from "@/components/SetupRequired";
+import { UidLine } from "@/components/UserUid";
 
 const PLAN_MAX: Record<string, number> = { free: 200, pro: 2000, business: 10000 };
 
@@ -74,6 +75,7 @@ export default function Dashboard() {
       <div className="min-w-0">
         <h1 className="text-2xl sm:text-3xl font-extrabold">Welcome back 👋</h1>
         <p className="muted text-sm break-all">{email}</p>
+        <UidLine />
       </div>
       
     </div>

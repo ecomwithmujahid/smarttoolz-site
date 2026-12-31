@@ -243,7 +243,7 @@ export default function Admin() {
         </>}
         {section === "users" && <>
           <div className="flex flex-wrap gap-3 items-center mb-4">
-            <input className="input max-w-sm" placeholder="🔍 Search users by email…" value={userSearch} onChange={e => setUserSearch(e.target.value)} />
+            <input className="input max-w-sm" placeholder="🔍 Search users by email or UID…" value={userSearch} onChange={e => setUserSearch(e.target.value)} />
             <button onClick={loadUsers} className="btn-ghost !py-2">↻ Refresh</button>
             <span className="muted text-sm">{users.length} user{users.length === 1 ? "" : "s"} total</span>
           </div>
@@ -253,14 +253,15 @@ export default function Admin() {
             {!usersNote && users.length === 0 && <p className="p-6 muted text-sm">No users yet. Real users will appear here as they sign up.</p>}
             {users.length > 0 && <table className="w-full text-sm">
               <thead><tr className="text-left muted border-b" style={{ borderColor: "var(--border)" }}>
-                <th className="p-3 font-semibold">Email</th><th className="p-3 font-semibold">Plan</th>
+                <th className="p-3 font-semibold">Email</th><th className="p-3 font-semibold">UID</th><th className="p-3 font-semibold">Plan</th>
                 <th className="p-3 font-semibold">Credits</th><th className="p-3 font-semibold">Status</th>
                 <th className="p-3 font-semibold">Joined</th><th className="p-3 font-semibold">Actions</th>
               </tr></thead>
               <tbody>
-                {users.filter(u => !userSearch || String(u.email).toLowerCase().includes(userSearch.toLowerCase())).map(u => (
+                {users.filter(u => !userSearch || String(u.email).toLowerCase().includes(userSearch.toLowerCase()) || String(u.uid || "").includes(userSearch.trim())).map(u => (
                   <tr key={u.id} className="border-b" style={{ borderColor: "var(--border)" }}>
                     <td className="p-3 font-medium">{u.email}</td>
+                    <td className="p-3 font-bold tracking-widest">{u.uid || "—"}</td>
                     <td className="p-3"><span className="px-2 py-0.5 rounded-full text-xs font-bold text-white capitalize" style={{ background: u.plan === "business" ? "#7C3AED" : u.plan === "pro" ? "#2563EB" : "#64748B" }}>{u.plan}</span></td>
                     <td className="p-3">{u.ai_credits}</td>
                     <td className="p-3"><span className="px-2 py-0.5 rounded-full text-xs font-bold text-white capitalize" style={{ background: u.status === "active" ? "#059669" : "#DC2626" }}>{u.status === "active" ? "Active" : "Blocked"}</span></td>
@@ -281,6 +282,7 @@ export default function Admin() {
               <div className="flex items-start gap-3">
                 <div>
                   <h2 className="font-extrabold text-lg break-all">{manage.email}</h2>
+                  <p className="muted text-sm">🆔 UID: <b className="tracking-widest">{manage.uid || "—"}</b></p>
                   <p className="muted text-sm capitalize">{manage.plan} plan · {manage.ai_credits} credits · {manage.status === "active" ? "Active" : "Blocked"}{manage.created_at ? " · Joined " + new Date(manage.created_at).toLocaleDateString() : ""}</p>
                 </div>
                 <button onClick={() => setManage(null)} className="btn-ghost !px-3 !py-1.5 ml-auto" aria-label="Close">✕</button>

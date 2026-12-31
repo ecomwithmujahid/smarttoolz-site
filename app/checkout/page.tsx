@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
+import { useMyUid } from "@/components/UserUid";
 
 const PLANS: Record<string, { name: string; price: string; credits: string; features: string[] }> = {
   pro: { name: "Pro", price: "$4.99/month", credits: "2,000 AI credits/month", features: ["All browser tools", "100 MB file limit", "AI Library", "Priority support"] },
@@ -19,6 +20,8 @@ function Checkout() {
   const [proof, setProof] = useState({ uid: "", accountName: "", tid: "", amount: "", screenshot: "" });
   const [msg, setMsg] = useState("");
   const [done, setDone] = useState(false);
+  const { uid: myUid } = useMyUid();
+  useEffect(() => { if (myUid) setProof(p => ({ ...p, uid: myUid })); }, [myUid]);
 
   useEffect(() => {
     fetch("/api/payment-methods").then(r => r.json()).then(d => setMethods(d.methods || [])).catch(() => {});
@@ -94,7 +97,10 @@ function Checkout() {
             <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval.</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <input className="input" type="email" placeholder="Account email" required value={email} onChange={e => setEmail(e.target.value)} />
-              <input className="input" placeholder="UID" required value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+              <div>
+                <input className="input" placeholder="UID (6-digit)" required inputMode="numeric" maxLength={6} readOnly={!!myUid} value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value.replace(/\D/g, "") })} />
+                {myUid && <p className="text-xs muted mt-1">🆔 Your account UID (auto-filled)</p>}
+              </div>
               <input className="input" placeholder="Account holder name (paid from)" required value={proof.accountName} onChange={e => setProof({ ...proof, accountName: e.target.value })} />
               <input className="input" placeholder="TID / Transaction ID" required value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} />
               <input className="input" type="number" placeholder="Amount paid (PKR)" required value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} />

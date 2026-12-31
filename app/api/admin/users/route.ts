@@ -38,18 +38,33 @@ async function audit(url: string, headers: Record<string, string>, action: strin
 }
 
 const PROFILE_SELECT = "id,email,plan,ai_credits,status,created_at";
+// Includes the unique 6-digit UID. If supabase/user-uid.sql has not been run
+// yet the uid column does not exist, so we fall back to the select without it
+// (users then show uid: null) instead of breaking the whole Users section.
+const PROFILE_SELECT_UID = "id,email,uid,plan,ai_credits,status,created_at";
+
+async function fetchProfiles(url: string, headers: Record<string, string>, query: string) {
+  let res = await fetch(`${url}/rest/v1/profiles?select=${PROFILE_SELECT_UID}&${query}`, { headers });
+  if (!res.ok) {
+    const text = await res.text();
+    if (/PGRST204|42703|'uid' column|column .*uid.* does not exist/i.test(text)) {
+      res = await fetch(`${url}/rest/v1/profiles?select=${PROFILE_SELECT}&${query}`, { headers });
+    } else {
+      return { ok: false, status: res.status, text, rows: [] as any[] };
+    }
+  }
+  if (!res.ok) return { ok: false, status: res.status, text: await res.text(), rows: [] as any[] };
+  const rows = await res.json().catch(() => []);
+  return { ok: true, status: res.status, text: "", rows: Array.isArray(rows) ? rows : [] };
+}
 
 export async function GET() {
   const g = await guard();
   if (g.error) return g.error;
-  const res = await fetch(
-    `${g.url}/rest/v1/profiles?select=${PROFILE_SELECT}&order=created_at.desc&limit=500`,
-    { headers: g.headers }
-  );
-  if (!res.ok)
-    return NextResponse.json({ error: "Could not load users: " + (await res.text()).slice(0, 200) }, { status: 500 });
-  const users = await res.json().catch(() => []);
-  return NextResponse.json({ users: Array.isArray(users) ? users : [] });
+  const { ok, text, rows } = await fetchProfiles(g.url!, g.headers!, "order=created_at.desc&limit=500");
+  if (!ok)
+    return NextResponse.json({ error: "Could not load users: " + text.slice(0, 200) }, { status: 500 });
+  return NextResponse.json({ users: rows.map(u => ({ uid: null, ...u })) });
 }
 
 export async function POST(req: Request) {
@@ -62,9 +77,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A valid action and user id are required." }, { status: 400 });
 
   // Load the profile first so every action can be audited with the email.
-  const profRes = await fetch(`${url}/rest/v1/profiles?id=eq.${userId}&select=${PROFILE_SELECT}`, { headers });
-  const profiles = await profRes.json().catch(() => []);
-  const user = Array.isArray(profiles) ? profiles[0] : null;
+  const { rows: profiles } = await fetchProfiles(url, headers, `id=eq.${userId}`);
+  const user = profiles[0] ? { uid: null, ...profiles[0] } : null;
   if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   const patchProfile = async (patch: Record<string, unknown>) => {

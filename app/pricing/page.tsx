@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
+import { useMyUid } from "@/components/UserUid";
 const plans = [
   { name: "Free", monthly: 0, credits: "200 AI credits/month", features: ["All free browser tools", "10 MB file limit", "Merge up to 5 PDFs", "Community support"] },
   { name: "Pro", monthly: 4.99, credits: "2,000 AI credits/month", features: ["Everything in Free", "100 MB file limit", "Merge up to 20 PDFs", "AI Library", "Priority support"], popular: true },
@@ -21,6 +22,8 @@ export default function Pricing() {
   const [methods, setMethods] = useState<any[]>([]);
   const [proof, setProof] = useState({ email: "", uid: "", account_name: "", tid: "", plan: "pro", amount: "", method: "jazzcash", screenshot: "" });
   const [proofMsg, setProofMsg] = useState("");
+  const { uid: myUid } = useMyUid();
+  useEffect(() => { if (myUid) setProof(p => ({ ...p, uid: myUid })); }, [myUid]);
   const onShot = (f: File | undefined) => {
     if (!f) return;
     const reader = new FileReader();
@@ -83,7 +86,10 @@ export default function Pricing() {
           <p className="muted text-sm mb-4">Enter the account holder name you paid from, the TID / Transaction ID, and attach your payment screenshot (JPG/PNG). The admin will check and approve within 30 minutes — your plan activates immediately after approval, and stays Pending in Transaction History until then.</p>
           <div className="grid sm:grid-cols-2 gap-3">
             <input className="input" type="email" placeholder="Account email" required value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} />
-            <input className="input" placeholder="UID" required value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+            <div>
+              <input className="input" placeholder="UID (6-digit)" required inputMode="numeric" maxLength={6} readOnly={!!myUid} value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value.replace(/\D/g, "") })} />
+              {myUid && <p className="text-xs muted mt-1">🆔 Your account UID (auto-filled)</p>}
+            </div>
             <input className="input" placeholder="Account holder name (paid from)" required value={proof.account_name} onChange={e => setProof({ ...proof, account_name: e.target.value })} />
             <input className="input" placeholder="TID / Transaction ID" required value={proof.tid} onChange={e => setProof({ ...proof, tid: e.target.value })} />
             <select className="input" value={proof.plan} onChange={e => setProof({ ...proof, plan: e.target.value })}>
