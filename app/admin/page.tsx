@@ -46,6 +46,19 @@ export default function Admin() {
     await fetch("/api/admin/payment-methods", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     loadMethods();
   };
+  const [proofs, setProofs] = useState<any[]>([]);
+  const [proofMsg2, setProofMsg2] = useState("");
+  const loadProofs = async () => {
+    const r = await fetch("/api/admin/payment-proofs");
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setProofs(d.proofs || []);
+  };
+  const actProof = async (id: number, action: string) => {
+    const r = await fetch("/api/admin/payment-proofs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    const d = await r.json().catch(() => ({}));
+    setProofMsg2(r.ok ? "✅ " + d.message : "⚠️ " + (d.error || "Failed."));
+    loadProofs(); loadCounts();
+  };
   const addPayment = async (e: React.FormEvent) => {
     e.preventDefault(); setPayMsg("Saving…");
     const r = await fetch("/api/admin/manual-payment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pay) });
@@ -81,7 +94,7 @@ export default function Admin() {
     if (!isAdmin) return;
     if (section === "users") loadRows("profiles");
     if (section === "subscriptions") loadRows("subscriptions");
-    if (section === "payments") { loadRows("payments"); loadMethods(); }
+    if (section === "payments") { loadRows("payments"); loadMethods(); loadProofs(); }
   }, [section, isAdmin]);
 
   const login = async (e: React.FormEvent) => {
@@ -214,6 +227,28 @@ export default function Admin() {
                 <button onClick={() => deleteMethod(m.id)} className="ml-auto font-semibold" style={{ color: "#DC2626" }}>Delete</button>
               </div>)}
             </div>}
+          </div>
+          <div className="card p-6 max-w-3xl mb-6">
+            <h2 className="font-bold text-lg mb-1">🧾 Payment Proofs (AI Checked)</h2>
+            <p className="muted text-sm mb-4">Users ke bheje hue UID + payment screenshots. AI ne screenshot parh kar verdict diya hai — final Approve tum karo ge, tab plan activate ho ga.</p>
+            {proofMsg2 && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg2}</p>}
+            {proofs.length === 0 && <p className="muted text-sm">Abhi koi payment proof nahi aaya.</p>}
+            <div className="space-y-4">
+              {proofs.map((pr: any) => <div key={pr.id} className="rounded-2xl p-4" style={{ background: "var(--bg)" }}>
+                <div className="flex flex-wrap gap-2 items-center text-sm">
+                  <b>{pr.email}</b>{pr.uid && <span className="muted">UID: {pr.uid}</span>}
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.status === "approved" ? "#059669" : pr.status === "rejected" ? "#DC2626" : "#D97706" }}>{pr.status}</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.ai_verdict === "ai_looks_valid" ? "#2563EB" : "#64748B" }}>🤖 {pr.ai_verdict}</span>
+                </div>
+                <p className="text-sm mt-2">{pr.plan} plan · {pr.amount} PKR · {pr.method}</p>
+                <p className="text-sm muted mt-1">{pr.ai_detail}</p>
+                {pr.screenshot && <img src={pr.screenshot} alt="Payment screenshot" className="mt-3 rounded-xl max-h-72 border" style={{ borderColor: "var(--border)" }} />}
+                {pr.status === "pending" && <div className="flex gap-2 mt-3">
+                  <button onClick={() => actProof(pr.id, "approve")} className="btn !py-2">✅ Approve & Activate</button>
+                  <button onClick={() => actProof(pr.id, "reject")} className="btn-ghost !py-2">❌ Reject</button>
+                </div>}
+              </div>)}
+            </div>
           </div>
           <h2 className="font-bold mb-3">Payment History</h2>
           {tableFor(["Amount", "Currency", "Method", "Status", "Created At"])}

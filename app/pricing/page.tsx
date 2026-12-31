@@ -9,6 +9,22 @@ const plans = [
 export default function Pricing() {
   const [yearly, setYearly] = useState(false);
   const [methods, setMethods] = useState<any[]>([]);
+  const [proof, setProof] = useState({ email: "", uid: "", plan: "pro", amount: "", method: "jazzcash", screenshot: "" });
+  const [proofMsg, setProofMsg] = useState("");
+  const onShot = (f: File | undefined) => {
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => setProof(p => ({ ...p, screenshot: String(reader.result) }));
+    reader.readAsDataURL(f);
+  };
+  const submitProof = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!proof.screenshot) { setProofMsg("⚠️ Payment ka screenshot lagana hai."); return; }
+    setProofMsg("AI screenshot check kar raha hai…");
+    const r = await fetch("/api/payment-proof", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(proof) });
+    const d = await r.json().catch(() => ({}));
+    setProofMsg(r.ok ? "✅ " + d.message : "⚠️ " + (d.error || "Failed."));
+  };
   useEffect(() => { fetch("/api/payment-methods").then(r => r.json()).then(d => setMethods(d.methods || [])).catch(() => {}); }, []);
   return <div className="max-w-6xl mx-auto px-4 py-16 text-center">
     <h1 className="text-4xl font-extrabold">Simple pricing</h1>
@@ -45,7 +61,28 @@ export default function Pricing() {
             </div>
           ))}
         </div>
-        <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn justify-center w-full mt-6">📲 Send Payment Screenshot on WhatsApp</a>
+        <form onSubmit={submitProof} className="mt-7 pt-6 border-t" style={{ borderColor: "var(--border)" }}>
+          <h3 className="font-extrabold mb-1">🧾 Payment Proof Submit Karo</h3>
+          <p className="muted text-sm mb-4">Yahan apni UID / account email aur payment ka screenshot (SS) lagana hai. AI screenshot check kare ga, phir approval ke baad plan activate ho ga.</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <input className="input" type="email" placeholder="Account email" value={proof.email} onChange={e => setProof({ ...proof, email: e.target.value })} required />
+            <input className="input" placeholder="UID (optional)" value={proof.uid} onChange={e => setProof({ ...proof, uid: e.target.value })} />
+            <select className="input" value={proof.plan} onChange={e => setProof({ ...proof, plan: e.target.value })}>
+              <option value="pro">💎 Pro Plan</option><option value="business">🏢 Business Plan</option>
+            </select>
+            <input className="input" type="number" placeholder="Amount paid (PKR)" value={proof.amount} onChange={e => setProof({ ...proof, amount: e.target.value })} required />
+            <select className="input" value={proof.method} onChange={e => setProof({ ...proof, method: e.target.value })}>
+              <option value="jazzcash">📱 JazzCash</option><option value="easypaisa">📱 Easypaisa</option><option value="bank">🏦 Bank</option>
+            </select>
+            <label className="input cursor-pointer text-sm muted">
+              {proof.screenshot ? "✅ Screenshot lag gaya" : "📸 Payment screenshot (SS) lagao"}
+              <input type="file" accept="image/*" className="hidden" onChange={e => onShot(e.target.files?.[0])} />
+            </label>
+          </div>
+          <button className="btn justify-center w-full mt-4">Submit Payment Proof</button>
+          {proofMsg && <p className="text-sm mt-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg}</p>}
+        </form>
+        <a href="https://wa.me/923098404808" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-center w-full mt-3">📲 Ya WhatsApp par screenshot bhejo</a>
       </div>
     ) : (
       <p className="muted text-sm mt-8">Paid checkout opens after payment setup is completed and verified. Plans are never activated without a verified payment.</p>
