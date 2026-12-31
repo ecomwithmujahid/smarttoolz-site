@@ -75,7 +75,7 @@ export default function Dashboard() {
         <h1 className="text-2xl sm:text-3xl font-extrabold">Assalam-o-Alaikum 👋</h1>
         <p className="muted text-sm break-all">{email}</p>
       </div>
-      <button onClick={signOut} className="btn-ghost ml-auto !py-2">Logout</button>
+      
     </div>
 
     <div className="grid gap-4 sm:grid-cols-3">
