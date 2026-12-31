@@ -11,7 +11,7 @@ export default function ToolSearch({ initialCat = "All", limit }: { initialCat?:
   }, [q, cat, limit]);
   return (
     <div>
-      <input className="input max-w-xl mx-auto block text-center" placeholder="Search 22 tools… e.g. PDF, QR, caption" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input max-w-xl mx-auto block text-center" placeholder={`Search ${tools.length} tools… e.g. PDF, QR, caption`} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-2 justify-center mt-4">
         {["All", ...categories].map((c) => (
           <button key={c} onClick={() => setCat(c)} className="px-3 py-1.5 rounded-full text-sm font-medium border"

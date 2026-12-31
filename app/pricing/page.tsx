@@ -102,5 +102,16 @@ export default function Pricing() {
     ) : (
       <p className="muted text-sm mt-8">Paid checkout opens after payment setup is completed and verified. Plans are never activated without a verified payment.</p>
     )}
+  <div className="card p-6 mt-10 max-w-3xl mx-auto">
+      <h2 className="font-extrabold text-lg mb-3">🤖 How AI Credits Work</h2>
+      <ul className="text-sm space-y-2 muted list-disc pl-5">
+        <li>Every account gets <b>200 free AI credits every month</b> on the Free plan.</li>
+        <li>Each AI generation costs <b>2–10 credits</b> depending on the tool (shown on the tool page).</li>
+        <li>Credits are deducted <b>only when a result is generated successfully</b> — failed generations are free.</li>
+        <li>Your remaining balance is always visible on your <a href="/dashboard" className="font-semibold" style={{ color: "#7C3AED" }}>Dashboard</a>.</li>
+        <li>When credits run out, AI tools show a clear message with an upgrade option. Free browser tools always stay free.</li>
+        <li>Paid plans activate for 30 days after payment verification and add their full monthly credits.</li>
+      </ul>
+    </div>
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { tools } from "@/lib/tools";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -32,7 +33,7 @@ export default function Header() {
   return (
     <>
       <div className="text-center text-xs sm:text-sm font-medium text-white px-4 py-2" style={{ background: "linear-gradient(90deg,#2563EB,#7C3AED)" }}>
-        ⚡ 22 free tools in one place — AI, PDF, Image &amp; more. No installation needed.
+        ⚡ {tools.length} free tools in one place — AI, PDF, Image &amp; more. No installation needed.
       </div>
       <header className="sticky top-0 z-40 backdrop-blur border-b shadow-sm" style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 88%, transparent)" }}>
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-[64px] sm:h-[72px] flex items-center gap-3 sm:gap-6">
