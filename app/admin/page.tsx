@@ -9,6 +9,7 @@ const sections = [
   { id: "overview", label: "Overview", icon: "📊" },
   { id: "users", label: "Users", icon: "👥" },
   { id: "subscriptions", label: "Subscriptions", icon: "💎" },
+  { id: "approvals", label: "Payment Approvals", icon: "✅" },
   { id: "payments", label: "Payments", icon: "💳" },
   { id: "tools", label: "Tools & Pricing", icon: "🧰" },
   { id: "ads", label: "Ads (AdSense)", icon: "📢" },
@@ -125,14 +126,15 @@ export default function Admin() {
   useEffect(() => {
     fetch("/api/admin/session").then(r => r.json()).then(d => {
       setIsAdmin(!!d.admin);
-      if (d.admin) { loadCounts(); loadUsers(); }
+      if (d.admin) { loadCounts(); loadUsers(); loadProofs(); }
     }).catch(() => setIsAdmin(false));
   }, []);
   useEffect(() => {
     if (!isAdmin) return;
     if (section === "users") loadUsers();
     if (section === "subscriptions") loadRows("subscriptions");
-    if (section === "payments") { loadRows("payments"); loadMethods(); loadProofs(); }
+    if (section === "approvals") loadProofs();
+    if (section === "payments") { loadRows("payments"); loadMethods(); }
   }, [section, isAdmin]);
 
   const login = async (e: React.FormEvent) => {
@@ -140,7 +142,7 @@ export default function Admin() {
     const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setMsg(d.error || "Login failed."); return; }
-    setIsAdmin(true); loadCounts();
+    setIsAdmin(true); loadCounts(); loadUsers(); loadProofs();
   };
   const logout = async () => { await fetch("/api/admin/session", { method: "DELETE" }); setIsAdmin(false); };
   const current = sections.find(s => s.id === section);
@@ -162,6 +164,31 @@ export default function Admin() {
     </div>
   );
 
+
+  const pendingProofs = proofs.filter((pr: any) => pr.status === "pending");
+  const proofCard = (pr: any) => (
+    <div key={pr.id} className="rounded-2xl p-4" style={{ background: "var(--bg)" }}>
+      <div className="flex flex-wrap gap-2 items-center text-sm">
+        <b>{pr.email}</b>{pr.uid && <span className="muted">UID: {pr.uid}</span>}
+        <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.status === "approved" ? "#059669" : pr.status === "rejected" ? "#DC2626" : "#D97706" }}>{pr.status}</span>
+        <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.ai_verdict === "ai_looks_valid" ? "#2563EB" : "#64748B" }}>🤖 {pr.ai_verdict}</span>
+        {pr.created_at && <span className="muted text-xs ml-auto">{new Date(pr.created_at).toLocaleString()}</span>}
+      </div>
+      <p className="text-sm mt-2"><span className="capitalize font-semibold">{pr.plan}</span> plan · {pr.amount} PKR · <span className="capitalize">{pr.method}</span></p>
+      <p className="text-sm mt-1"><span className="muted">Account name:</span> <b>{pr.account_name || (String(pr.ai_detail || "").match(/Account name:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b> · <span className="muted">TID:</span> <b>{pr.tid || (String(pr.ai_detail || "").match(/TID:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b></p>
+      <p className="text-sm muted mt-1">{pr.ai_detail}</p>
+      {pr.screenshot ? (
+        <a href={pr.screenshot} target="_blank" rel="noopener noreferrer" className="block mt-3 w-fit" title="Click to open full screenshot">
+          <img src={pr.screenshot} alt="Payment screenshot" className="rounded-xl max-h-80 border shadow-sm" style={{ borderColor: "var(--border)" }} />
+          <span className="text-xs font-semibold mt-1 block" style={{ color: "#7C3AED" }}>🖼️ Screenshot — click to open full size</span>
+        </a>
+      ) : <p className="text-sm muted mt-3">🖼️ No screenshot attached</p>}
+      {pr.status === "pending" && <div className="flex gap-2 mt-3">
+        <button onClick={() => actProof(pr.id, "approve")} className="btn !py-2">✅ Approve & Activate</button>
+        <button onClick={() => { if (confirm(`Reject payment proof from ${pr.email}?`)) actProof(pr.id, "reject"); }} className="btn-ghost !py-2" style={{ color: "#DC2626" }}>❌ Reject</button>
+      </div>}
+    </div>
+  );
   const statCards = [["Total users", counts?.profiles, "users"], ["Subscriptions", counts?.subscriptions, "subscriptions"], ["Payments", counts?.payments, "payments"], ["Tool activity", counts?.activity, "overview"]];
   const tableFor = (cols: string[]) => (
     <div className="card overflow-x-auto">
@@ -182,6 +209,7 @@ export default function Admin() {
           <button key={s.id} onClick={() => setSection(s.id)} className="w-full text-left px-3 py-2.5 rounded-lg transition hover:opacity-90"
             style={section === s.id ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff", fontWeight: 700 } : { color: "#CBD5E1" }}>
             <span className="mr-2">{s.icon}</span>{s.label}
+            {s.id === "approvals" && pendingProofs.length > 0 && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-extrabold text-white" style={{ background: "#DC2626" }}>{pendingProofs.length}</span>}
           </button>
         ))}
       </nav>
@@ -195,7 +223,7 @@ export default function Admin() {
         {sections.map(s => (
           <button key={s.id} onClick={() => setSection(s.id)} className="shrink-0 px-3 py-2 rounded-lg text-sm font-medium"
             style={section === s.id ? { background: "linear-gradient(135deg,#2563EB,#7C3AED)", color: "#fff" } : { background: "var(--card)", border: "1px solid var(--border)" }}>
-            {s.icon} {s.label}
+            {s.icon} {s.label}{s.id === "approvals" && pendingProofs.length > 0 && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-extrabold text-white" style={{ background: "#DC2626" }}>{pendingProofs.length}</span>}
           </button>
         ))}
       </div>
@@ -305,6 +333,20 @@ export default function Admin() {
           </div>}
         </>}
         {section === "subscriptions" && tableFor(["Plan", "Status", "Created At"])}
+        {section === "approvals" && <>
+          <div className="card p-4 sm:p-6 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-3 mb-1">
+              <h2 className="font-bold text-lg">✅ Pending Payment Approvals</h2>
+              {pendingProofs.length > 0 && <span className="px-2 py-0.5 rounded-full text-xs font-extrabold text-white" style={{ background: "#DC2626" }}>{pendingProofs.length} pending</span>}
+              <button onClick={loadProofs} className="btn-ghost !py-1.5 !px-3 text-xs ml-auto">↻ Refresh</button>
+            </div>
+            <p className="muted text-sm mb-4">Payment proofs submitted by users, checked by AI. Verify the amount in your JazzCash / Easypaisa / bank account, then approve — the user's plan activates immediately. Rejected proofs do not activate any plan.</p>
+            {proofMsg2 && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg2}</p>}
+            {pendingProofs.length === 0
+              ? <p className="muted text-sm">🎉 No pending payments. New payment proofs will appear here for approval.</p>
+              : <div className="space-y-4">{pendingProofs.map(proofCard)}</div>}
+          </div>
+        </>}
         {section === "payments" && <>
           <div className="card p-4 sm:p-6 max-w-2xl mb-6">
             <h2 className="font-bold text-lg mb-1">➕ Add Manual Payment</h2>
@@ -355,34 +397,6 @@ export default function Admin() {
                 <button onClick={() => deleteMethod(m.id)} className="ml-auto font-semibold" style={{ color: "#DC2626" }}>Delete</button>
               </div>)}
             </div>}
-          </div>
-          <div className="card p-4 sm:p-6 max-w-3xl mb-6">
-            <h2 className="font-bold text-lg mb-1">🧾 Payment Proofs (AI Checked)</h2>
-            <p className="muted text-sm mb-4">UIDs and payment screenshots submitted by users. AI has read each screenshot and given a verdict — the plan activates only after your final approval.</p>
-            {proofMsg2 && <p className="text-sm mb-4 rounded-xl p-3" style={{ background: "var(--bg)" }}>{proofMsg2}</p>}
-            {proofs.length === 0 && <p className="muted text-sm">No payment proofs submitted yet.</p>}
-            <div className="space-y-4">
-              {proofs.map((pr: any) => <div key={pr.id} className="rounded-2xl p-4" style={{ background: "var(--bg)" }}>
-                <div className="flex flex-wrap gap-2 items-center text-sm">
-                  <b>{pr.email}</b>{pr.uid && <span className="muted">UID: {pr.uid}</span>}
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.status === "approved" ? "#059669" : pr.status === "rejected" ? "#DC2626" : "#D97706" }}>{pr.status}</span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold text-white" style={{ background: pr.ai_verdict === "ai_looks_valid" ? "#2563EB" : "#64748B" }}>🤖 {pr.ai_verdict}</span>
-                </div>
-                <p className="text-sm mt-2">{pr.plan} plan · {pr.amount} PKR · {pr.method}</p>
-                <p className="text-sm mt-1"><span className="muted">Account name:</span> <b>{pr.account_name || (String(pr.ai_detail || "").match(/Account name:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b> · <span className="muted">TID:</span> <b>{pr.tid || (String(pr.ai_detail || "").match(/TID:\s*([^·]+)/)?.[1]?.trim()) || "—"}</b></p>
-                <p className="text-sm muted mt-1">{pr.ai_detail}</p>
-                {pr.screenshot ? (
-                  <a href={pr.screenshot} target="_blank" rel="noopener noreferrer" className="block mt-3 w-fit" title="Click to open full screenshot">
-                    <img src={pr.screenshot} alt="Payment screenshot" className="rounded-xl max-h-80 border shadow-sm" style={{ borderColor: "var(--border)" }} />
-                    <span className="text-xs font-semibold mt-1 block" style={{ color: "#7C3AED" }}>🖼️ Screenshot — click to open full size</span>
-                  </a>
-                ) : <p className="text-sm muted mt-3">🖼️ No screenshot attached</p>}
-                {pr.status === "pending" && <div className="flex gap-2 mt-3">
-                  <button onClick={() => actProof(pr.id, "approve")} className="btn !py-2">✅ Approve & Activate</button>
-                  <button onClick={() => actProof(pr.id, "reject")} className="btn-ghost !py-2">❌ Reject</button>
-                </div>}
-              </div>)}
-            </div>
           </div>
           <h2 className="font-bold mb-3">Payment History</h2>
           {tableFor(["Amount", "Currency", "Method", "Status", "Created At"])}
