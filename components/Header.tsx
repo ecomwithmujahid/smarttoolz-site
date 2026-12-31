@@ -58,7 +58,7 @@ export default function Header() {
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
               <span className="relative">
-                <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md lg:hidden" title="Dashboard">👤</Link>
+                <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md lg:!hidden" title="Dashboard">👤</Link>
                 <button onClick={() => setProfileOpen(!profileOpen)} className="btn !py-2 !px-3 shadow-md hidden lg:inline-flex" title="Profile menu" aria-label="Profile menu">👤</button>
                 {profileOpen && <>
                   <span className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
