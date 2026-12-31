@@ -1,19 +1,25 @@
 "use client";
 import { useState } from "react";
 import type { Tool } from "@/lib/tools";
+import Link from "next/link";
+import { getSupabase } from "@/lib/supabase";
 export default function AiTool({ tool }: { tool: Tool }) {
   const [input, setInput] = useState(""); const [out, setOut] = useState("");
   const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState(""); const [creditsLeft, setCreditsLeft] = useState<number | null>(null);
   const run = async () => {
-    setErr(""); setOut("");
+    setErr(""); setOut(""); setCode("");
     if (!input.trim()) { setErr("Pehle kuch likho, phir Generate dabao."); return; }
     setLoading(true);
     try {
-      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: tool.slug, input }) });
+      const sb = getSupabase();
+      const { data: sess } = sb ? await sb.auth.getSession() : { data: { session: null } };
+      const token = sess.session?.access_token;
+      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ slug: tool.slug, input }) });
       const d = await r.json();
-      if (!r.ok) setErr(d.error || "Something went wrong. Please try again.");
-      else setOut(d.result);
+      if (!r.ok) { setErr(d.error || "Something went wrong. Please try again."); setCode(d.code || ""); }
+      else { setOut(d.result); if (typeof d.credits_left === "number") setCreditsLeft(d.credits_left); }
     } catch { setErr("Network error. Please try again."); }
     setLoading(false);
   };
@@ -35,11 +41,14 @@ export default function AiTool({ tool }: { tool: Tool }) {
       </button>
       {input && <button className="btn-ghost" onClick={() => { setInput(""); setOut(""); setErr(""); }}>Clear</button>}
     </div>
-    {err && <div className="mt-4 rounded-xl p-4 text-sm" style={{ background: "#FEF3C7", color: "#92400E" }}>⚠️ {err}</div>}
+    {err && <div className="mt-4 rounded-xl p-4 text-sm" style={{ background: "#FEF3C7", color: "#92400E" }}>⚠️ {err}
+      {code === "login_required" && <span className="flex gap-2 mt-3"><Link href="/login" className="btn !py-2">Login Karo</Link><Link href="/signup" className="btn-ghost !py-2">Free Account Banao</Link></span>}
+      {code === "no_credits" && <span className="flex gap-2 mt-3"><Link href="/checkout?plan=pro" className="btn !py-2">💎 Pro Plan Lo</Link><Link href="/pricing" className="btn-ghost !py-2">Pricing Dekho</Link></span>}
+    </div>}
     {loading && <div className="mt-4 rounded-xl p-6 text-center muted text-sm animate-pulse" style={{ background: "var(--bg)" }}>🤖 AI result bana raha hai, kuch seconds ruko…</div>}
     {out && <div className="mt-5">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-bold">✅ Result</p>
+        <p className="text-sm font-bold">✅ Result{creditsLeft !== null && <span className="muted font-normal"> · {creditsLeft} credits bache</span>}</p>
         <div className="flex gap-2">
           <button className="btn-ghost !py-1.5 !px-3 text-sm" onClick={copy}>{copied ? "✓ Copied" : "📋 Copy"}</button>
           <button className="btn-ghost !py-1.5 !px-3 text-sm" onClick={download}>⬇️ Download</button>
