@@ -57,7 +57,7 @@ export default function Header() {
             <button onClick={toggle} aria-label="Toggle dark mode" title={dark ? "Light mode" : "Dark mode"} className="btn-ghost !px-3 !py-2">{dark ? "☀️" : "🌙"}</button>
             {userEmail ? <>
               <Link href="/dashboard" className="btn !py-2 !px-3 shadow-md" title="Dashboard">👤</Link>
-              <button onClick={signOut} className="btn-ghost !py-2 hidden md:inline-flex">Logout</button>
+              <button onClick={signOut} className="btn-ghost !py-2 hidden lg:inline-flex">Logout</button>
             </> : <>
               <Link href="/login" className="btn-ghost !py-2 !px-3 inline-flex">Login</Link>
               <Link href="/signup" className="btn !py-2 shadow-md hidden min-[400px]:inline-flex"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Get Started Free</span></Link>
