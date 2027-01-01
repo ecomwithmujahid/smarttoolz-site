@@ -45,5 +45,10 @@ export const posts: Post[] = [
     "Enter your number and total in the SmartToolz Percentage Calculator and get the exact percentage in one second. Perfect for matric, intermediate and university results.",
     "Bookmark it for result day and share it with your class fellows.",
   ]},
+  { slug: "word-counter-online", title: "Word Counter Online: Count Words, Characters and Reading Time", desc: "Paste your text and instantly count words, characters, sentences and reading time. Free, no sign-up.", date: "2027-01-01", readMins: 2, toolSlug: "word-counter", body: [
+    "Essays, assignments, social media captions and meta descriptions all have word or character limits. Counting by hand is slow and easy to get wrong.",
+    "Paste your text into the SmartToolz Word Counter and it instantly shows total words, characters, sentences and estimated reading time. It runs in your browser, so your text stays private.",
+    "Tip: most blog posts read best at 800 to 1,500 words, while a meta description should stay under 160 characters so Google shows it in full.",
+  ]},
 ];
 export const postBySlug = (slug: string) => posts.find((p) => p.slug === slug);
